@@ -1,0 +1,35 @@
+{
+  "system": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "python_version": "3.13.7",
+    "cpu_threads": 16,
+    "compiler": "MSVC",
+    "cpp_standard": 20,
+    "compiler_flags": "Release NOMINSIZE (/O2) C++20"
+  },
+  "bars": 250000,
+  "python_baseline": {
+    "wall_time_s": 0.644918,
+    "bars_per_sec": 387646.18,
+    "events_per_sec": 387895.83,
+    "fills": 161
+  },
+  "cpp_single_thread": {
+    "wall_time_s": 0.032992,
+    "bars_per_sec": 7577686.44,
+    "events_per_sec": 7582566.47,
+    "ns_per_bar": 131.97,
+    "fills": 161,
+    "speedup_vs_python": 19.55
+  },
+  "cpp_walk_forward_parallel": {
+    "folds": 6,
+    "grid_size": 48,
+    "total_is_backtests": 288,
+    "total_is_bars_processed": 36000000,
+    "wall_time_s": 0.696304,
+    "bars_per_sec": 51701555.64
+  },
+  "peak_rss_mb": 113.12
+}

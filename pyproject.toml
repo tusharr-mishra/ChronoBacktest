@@ -30,7 +30,9 @@ dev = [
 
 [tool.scikit-build]
 cmake.version = ">=3.24"
+cmake.build-type = "Release"
 cmake.args = [
+  "-DCMAKE_BUILD_TYPE=Release",
   "-DCHRONO_BUILD_PYTHON=ON",
   "-DCHRONO_BUILD_TESTS=OFF",
   "-DCHRONO_BUILD_BENCHMARKS=OFF",
