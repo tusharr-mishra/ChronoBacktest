@@ -6,7 +6,7 @@ build-backend = "scikit_build_core.build"
 name = "chrono-backtest"
 version = "0.1.0"
 description = "Zero-lookahead, event-driven C++20/Python backtesting engine and walk-forward risk workbench"
-readme = "AGENTS.md"
+readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
 dependencies = [
