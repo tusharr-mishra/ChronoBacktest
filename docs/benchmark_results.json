@@ -8,28 +8,28 @@
     "cpp_standard": 20,
     "compiler_flags": "Release NOMINSIZE (/O2) C++20"
   },
-  "bars": 250000,
+  "bars": 1000000,
   "python_baseline": {
-    "wall_time_s": 0.644918,
-    "bars_per_sec": 387646.18,
-    "events_per_sec": 387895.83,
+    "wall_time_s": 6.512372,
+    "bars_per_sec": 153553.89,
+    "events_per_sec": 153578.61,
     "fills": 161
   },
   "cpp_single_thread": {
-    "wall_time_s": 0.032992,
-    "bars_per_sec": 7577686.44,
-    "events_per_sec": 7582566.47,
-    "ns_per_bar": 131.97,
+    "wall_time_s": 0.276291,
+    "bars_per_sec": 3619376.26,
+    "events_per_sec": 3619958.98,
+    "ns_per_bar": 276.29,
     "fills": 161,
-    "speedup_vs_python": 19.55
+    "speedup_vs_python": 23.57
   },
   "cpp_walk_forward_parallel": {
     "folds": 6,
     "grid_size": 48,
     "total_is_backtests": 288,
-    "total_is_bars_processed": 36000000,
-    "wall_time_s": 0.696304,
-    "bars_per_sec": 51701555.64
+    "total_is_bars_processed": 144000000,
+    "wall_time_s": 9.427984,
+    "bars_per_sec": 15273679.03
   },
-  "peak_rss_mb": 113.12
+  "peak_rss_mb": 322.77
 }
