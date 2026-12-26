@@ -4,10 +4,13 @@
 
 **Zero-lookahead C++20/Python backtesting engine with walk-forward risk analysis**
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-EC4899?style=flat-square&logo=render&logoColor=white)](https://chronobacktest.onrender.com/)
 [![CI](https://img.shields.io/github/actions/workflow/status/tusharr-mishra/ChronoBacktest/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/tusharr-mishra/ChronoBacktest/actions/workflows/ci.yml)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square&logo=cplusplus&logoColor=white)
 ![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 [![MIT License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
+
+[**Live App**](https://chronobacktest.onrender.com/) · [**API Docs**](https://chronobacktest.onrender.com/docs)
 
 </div>
 
