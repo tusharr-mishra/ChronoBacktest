@@ -5,6 +5,7 @@ import { CandlestickChart } from "./components/CandlestickChart";
 import { EquityDrawdownChart } from "./components/EquityDrawdownChart";
 import { GuideModal } from "./components/GuideModal";
 import { HeaderBar } from "./components/HeaderBar";
+import { LivePaperTradingPanel } from "./components/LivePaperTradingPanel";
 import { MonteCarloModal } from "./components/MonteCarloModal";
 import { RiskMetricsGrid } from "./components/RiskMetricsGrid";
 import { RunHistoryDrawer } from "./components/RunHistoryDrawer";
@@ -13,7 +14,7 @@ import { TradeBlotter } from "./components/TradeBlotter";
 import { WalkForwardPanel } from "./components/WalkForwardPanel";
 import { useBacktestWorkbench } from "./hooks/useBacktestWorkbench";
 
-type TabId = "overview" | "analytics" | "walk-forward" | "monte-carlo" | "trades";
+type TabId = "overview" | "analytics" | "walk-forward" | "monte-carlo" | "trades" | "live";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -21,6 +22,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "walk-forward", label: "Walk-Forward" },
   { id: "monte-carlo", label: "Monte Carlo" },
   { id: "trades", label: "Trades" },
+  { id: "live", label: "Live Paper" },
 ];
 
 export default function App() {
@@ -122,6 +124,8 @@ export default function App() {
           {activeTab === "trades" && wb.backtest && (
             <TradeBlotter trades={wb.backtest.trades} />
           )}
+
+          {activeTab === "live" && <LivePaperTradingPanel />}
         </main>
       </div>
 

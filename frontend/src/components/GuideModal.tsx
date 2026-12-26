@@ -30,6 +30,10 @@ const GUIDE_ITEMS = [
     title: "Walk-Forward & Monte Carlo",
     body: "Walk-Forward trains on past data and tests on unseen future chunks to catch overfitting. Monte Carlo shuffles trade order 1,000 times to show best-case, typical, and worst-case paths.",
   },
+  {
+    title: "Live Paper Trading",
+    body: "Streams free real-time Binance crypto candles (with a simulated fallback if blocked) and runs automated fake-money ($100,000) EMA crossover paper trades with zero risk.",
+  },
 ];
 
 export function GuideModal({ open, onClose }: GuideModalProps) {
