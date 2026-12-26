@@ -1,0 +1,68 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "dev-debug",
+      "displayName": "Dev Debug (Ninja)",
+      "description": "Debug build with strict warnings and compile_commands.json",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_POLICY_DEFAULT_CMP0141": "NEW",
+        "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": "Embedded",
+        "CHRONO_BUILD_TESTS": "ON",
+        "CHRONO_BUILD_BENCHMARKS": "ON",
+        "CHRONO_BUILD_PYTHON": "OFF"
+      }
+    },
+    {
+      "name": "release-o3",
+      "displayName": "Release O3 (Ninja)",
+      "description": "Optimized release build for benchmarking and verification",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_POLICY_DEFAULT_CMP0141": "NEW",
+        "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": "Embedded",
+        "CHRONO_BUILD_TESTS": "ON",
+        "CHRONO_BUILD_BENCHMARKS": "ON",
+        "CHRONO_BUILD_PYTHON": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "dev-debug",
+      "configurePreset": "dev-debug"
+    },
+    {
+      "name": "release-o3",
+      "configurePreset": "release-o3"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "dev-debug",
+      "configurePreset": "dev-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release-o3",
+      "configurePreset": "release-o3",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

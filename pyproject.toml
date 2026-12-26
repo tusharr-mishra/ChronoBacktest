@@ -1,0 +1,39 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "nanobind>=2.2"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "chronobacktest"
+version = "0.1.0"
+description = "Zero-lookahead, event-driven C++20/Python backtesting engine and walk-forward risk workbench"
+readme = "AGENTS.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.7",
+  "mypy>=1.13",
+]
+
+[tool.scikit-build]
+cmake.version = ">=3.24"
+cmake.args = ["-DCHRONO_BUILD_PYTHON=ON", "-DCHRONO_BUILD_TESTS=OFF", "-DCHRONO_BUILD_BENCHMARKS=OFF"]
+wheel.packages = ["python/chronobacktest"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
