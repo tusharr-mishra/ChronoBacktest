@@ -58,10 +58,10 @@ export function RunHistoryDrawer({
                       gap: 8,
                     }}
                   >
-                    <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                    <strong style={{ fontSize: 14, color: "#fdf2f8" }}>
                       {run.dataset_id} · {run.strategy.replaceAll("_", " ")}
                     </strong>
-                    <span className="cb-risk-badge" style={{ background: "rgba(224,108,101,0.16)", color: "#be4f49" }}>
+                    <span className="cb-risk-badge" style={{ background: "rgba(236,72,153,0.2)", color: "#fbcfe8" }}>
                       {run.run_type.toUpperCase()}
                     </span>
                   </div>
@@ -72,7 +72,7 @@ export function RunHistoryDrawer({
                       gap: 12,
                       marginTop: 6,
                       fontSize: 12,
-                      color: "#3b4668",
+                      color: "#e2d4dc",
                     }}
                   >
                     <span className={ret >= 0 ? "cb-text-profit" : "cb-text-loss"}>

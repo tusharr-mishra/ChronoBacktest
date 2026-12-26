@@ -80,39 +80,39 @@ export function MonteCarloModal({ monteCarlo, var95 }: MonteCarloModalProps) {
         <div style={{ height: 340, width: "100%" }}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data}>
-              <CartesianGrid stroke="#E6D8C7" strokeDasharray="3 3" />
-              <XAxis dataKey="step" stroke="#0B1957" fontSize={12} />
+              <CartesianGrid stroke="#1F202B" strokeDasharray="3 3" />
+              <XAxis dataKey="step" stroke="#E5E7EB" fontSize={12} />
               <YAxis
-                stroke="#0B1957"
+                stroke="#E5E7EB"
                 fontSize={12}
                 tickFormatter={(v: number) => `$${(v / 1000).toFixed(0)}k`}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#FDFBF7",
-                  border: "1px solid #0B1957",
-                  color: "#0B1957",
+                  backgroundColor: "#0D0D12",
+                  border: "1px solid #EC4899",
+                  color: "#FDF2F8",
                   fontFamily: '"Times New Roman", Times, serif',
                 }}
               />
               <Area
                 type="monotone"
                 dataKey="p95"
-                stroke="#0284C7"
-                fill="rgba(14,165,233,0.14)"
+                stroke="#22D3EE"
+                fill="rgba(34,211,238,0.12)"
                 name="95th Percentile"
               />
               <Area
                 type="monotone"
                 dataKey="p75"
-                stroke="#0D8A5E"
-                fill="rgba(16,185,129,0.16)"
+                stroke="#10B981"
+                fill="rgba(16,185,129,0.14)"
                 name="75th Percentile"
               />
               <Line
                 type="monotone"
                 dataKey="p50"
-                stroke="#0B1957"
+                stroke="#E5E7EB"
                 strokeWidth={2.5}
                 dot={false}
                 name="Median (50th)"

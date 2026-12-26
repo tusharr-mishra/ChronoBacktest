@@ -37,7 +37,7 @@ export function WalkForwardPanel({
   if (!result) {
     return (
       <div className="cb-empty-panel">
-        <p style={{ margin: 0, maxWidth: 520, color: "#3b4668", fontSize: 14 }}>
+        <p style={{ margin: 0, maxWidth: 520, color: "#e2d4dc", fontSize: 14 }}>
           Run a rolling Out-of-Sample walk-forward sweep to measure In-Sample vs. Out-of-Sample
           Sharpe decay and trial-adjusted Deflated Sharpe Ratio.
         </p>
@@ -105,19 +105,19 @@ export function WalkForwardPanel({
         <div style={{ height: 260, width: "100%" }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData}>
-              <CartesianGrid stroke="#E6D8C7" strokeDasharray="3 3" />
-              <XAxis dataKey="fold" stroke="#0B1957" fontSize={12} />
-              <YAxis stroke="#0B1957" fontSize={12} />
+              <CartesianGrid stroke="#1F202B" strokeDasharray="3 3" />
+              <XAxis dataKey="fold" stroke="#E5E7EB" fontSize={12} />
+              <YAxis stroke="#E5E7EB" fontSize={12} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#FDFBF7",
-                  border: "1px solid #0B1957",
-                  color: "#0B1957",
+                  backgroundColor: "#0D0D12",
+                  border: "1px solid #EC4899",
+                  color: "#FDF2F8",
                   fontFamily: '"Times New Roman", Times, serif',
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: "12px" }} />
-              <ReferenceLine y={0} stroke="#0B1957" />
+              <Legend wrapperStyle={{ fontSize: "12px", color: "#E5E7EB" }} />
+              <ReferenceLine y={0} stroke="#6B7280" />
               <Bar dataKey="IS Sharpe" fill="#3B82F6" radius={[4, 4, 0, 0]} />
               <Bar dataKey="OOS Sharpe" fill="#10B981" radius={[4, 4, 0, 0]} />
             </BarChart>

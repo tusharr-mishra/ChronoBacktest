@@ -39,21 +39,21 @@ export function CandlestickChart({
 
     const chart = createChart(container, {
       layout: {
-        background: { type: ColorType.Solid, color: "#FFFFFF" },
-        textColor: "#0F172A",
+        background: { type: ColorType.Solid, color: "#0D0D12" },
+        textColor: "#E5E7EB",
         fontFamily: '"Times New Roman", Times, Georgia, serif',
         fontSize: 13,
       },
       grid: {
-        vertLines: { color: "#E2E8F0" },
-        horzLines: { color: "#E2E8F0" },
+        vertLines: { color: "#1F202B" },
+        horzLines: { color: "#1F202B" },
       },
       crosshair: {
-        vertLine: { color: "#0F172A" },
-        horzLine: { color: "#0F172A" },
+        vertLine: { color: "#9CA3AF" },
+        horzLine: { color: "#9CA3AF" },
       },
-      rightPriceScale: { borderColor: "#CBD5E1" },
-      timeScale: { borderColor: "#CBD5E1", timeVisible: true },
+      rightPriceScale: { borderColor: "#2A2130" },
+      timeScale: { borderColor: "#2A2130", timeVisible: true },
       width: container.clientWidth,
       height: 360,
     });

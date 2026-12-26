@@ -123,7 +123,7 @@ export function TradeBlotter({ trades }: TradeBlotterProps) {
           <tbody className="tabular-nums">
             {slice.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: "center", padding: 32, color: "#64708f" }}>
+                <td colSpan={8} style={{ textAlign: "center", padding: 32, color: "#b098a8" }}>
                   No trades match the current filter.
                 </td>
               </tr>
