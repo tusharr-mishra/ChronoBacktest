@@ -62,6 +62,56 @@ export function LivePaperTradingPanel() {
   const lastClosedTimeRef = useRef<number>(0);
   const prevBullRef = useRef<boolean | null>(null);
 
+  const placeManualTrade = (side: "BUY" | "SELL") => {
+    if (lastPrice <= 0) return;
+    const nowSec = (lastClosedTimeRef.current > 0
+      ? lastClosedTimeRef.current
+      : Math.floor(Date.now() / 1000)) as UTCTimestamp;
+
+    if (side === "BUY") {
+      const tradeNotional = Math.min(cashRef.current * 0.25, STARTING_CASH * 0.25);
+      if (tradeNotional <= 10) return;
+      const buyQty = tradeNotional / lastPrice;
+      const prevQty = qtyRef.current;
+      const totalQty = prevQty + buyQty;
+      const newEntry =
+        prevQty > 0
+          ? (prevQty * entryRef.current + buyQty * lastPrice) / totalQty
+          : lastPrice;
+      qtyRef.current = totalQty;
+      entryRef.current = newEntry;
+      setPosQty(totalQty);
+      setEntryPrice(newEntry);
+      setFills((prev) => [
+        { time: nowSec, side: "BUY", price: lastPrice, qty: buyQty, pnl: null },
+        ...prev.slice(0, 29),
+      ]);
+      markersRef.current = [
+        ...markersRef.current,
+        { time: nowSec, position: "belowBar", color: "#10B981", shape: "arrowUp", text: "BUY" },
+      ];
+      markerApiRef.current?.setMarkers(markersRef.current);
+    } else if (qtyRef.current > 0) {
+      const sellQty = qtyRef.current;
+      const realized = sellQty * (lastPrice - entryRef.current);
+      cashRef.current += realized;
+      qtyRef.current = 0;
+      entryRef.current = 0;
+      setCash(cashRef.current);
+      setPosQty(0);
+      setEntryPrice(0);
+      setFills((prev) => [
+        { time: nowSec, side: "SELL", price: lastPrice, qty: sellQty, pnl: realized },
+        ...prev.slice(0, 29),
+      ]);
+      markersRef.current = [
+        ...markersRef.current,
+        { time: nowSec, position: "aboveBar", color: "#F43F5E", shape: "arrowDown", text: "SELL" },
+      ];
+      markerApiRef.current?.setMarkers(markersRef.current);
+    }
+  };
+
   const handleReset = () => {
     cashRef.current = STARTING_CASH;
     qtyRef.current = 0;
@@ -370,7 +420,25 @@ export function LivePaperTradingPanel() {
             <span className="cb-pill cb-pill-coral tabular-nums">{statusLabel}</span>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+            <button
+              type="button"
+              className="cb-btn-outline"
+              style={{ borderColor: "#10b981", color: "#6ee7b7" }}
+              disabled={lastPrice <= 0}
+              onClick={() => placeManualTrade("BUY")}
+            >
+              <span>Buy (Paper)</span>
+            </button>
+            <button
+              type="button"
+              className="cb-btn-outline"
+              style={{ borderColor: "#f43f5e", color: "#fda4af" }}
+              disabled={posQty <= 0 || lastPrice <= 0}
+              onClick={() => placeManualTrade("SELL")}
+            >
+              <span>Sell (Close)</span>
+            </button>
             <button
               type="button"
               className="cb-btn-outline"
