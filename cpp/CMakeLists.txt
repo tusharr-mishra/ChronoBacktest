@@ -10,7 +10,6 @@ function(chrono_apply_warnings target_name)
   endif()
 endfunction()
 
-# Core library sources grow incrementally across Milestones 2 and 3.
 set(CHRONO_CORE_SOURCES
   src/data_feed.cpp
   src/indicators.cpp
@@ -22,23 +21,15 @@ set(CHRONO_CORE_SOURCES
   src/engine.cpp
 )
 
-set(CHRONO_EXISTING_SOURCES)
-foreach(src ${CHRONO_CORE_SOURCES})
-  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${src}")
-    list(APPEND CHRONO_EXISTING_SOURCES "${src}")
-  endif()
-endforeach()
+add_library(chrono STATIC ${CHRONO_CORE_SOURCES})
+add_library(chrono::chrono ALIAS chrono)
+target_include_directories(chrono PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(chrono PUBLIC Threads::Threads)
+target_compile_features(chrono PUBLIC cxx_std_20)
+set_target_properties(chrono PROPERTIES POSITION_INDEPENDENT_CODE ON)
+chrono_apply_warnings(chrono)
 
-if(CHRONO_EXISTING_SOURCES)
-  add_library(chrono STATIC ${CHRONO_EXISTING_SOURCES})
-  add_library(chrono::chrono ALIAS chrono)
-  target_include_directories(chrono PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
-  target_link_libraries(chrono PUBLIC Threads::Threads)
-  target_compile_features(chrono PUBLIC cxx_std_20)
-  chrono_apply_warnings(chrono)
-endif()
-
-if(CHRONO_BUILD_TESTS AND CHRONO_EXISTING_SOURCES)
+if(CHRONO_BUILD_TESTS)
   FetchContent_Declare(
     Catch2
     GIT_REPOSITORY https://github.com/catchorg/Catch2.git
@@ -58,22 +49,13 @@ if(CHRONO_BUILD_TESTS AND CHRONO_EXISTING_SOURCES)
     tests/test_walk_forward_core.cpp
   )
 
-  set(CHRONO_EXISTING_TESTS)
-  foreach(test_src ${CHRONO_TEST_SOURCES})
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${test_src}")
-      list(APPEND CHRONO_EXISTING_TESTS "${test_src}")
-    endif()
-  endforeach()
-
-  if(CHRONO_EXISTING_TESTS)
-    add_executable(chrono_tests ${CHRONO_EXISTING_TESTS})
-    target_link_libraries(chrono_tests PRIVATE chrono::chrono Catch2::Catch2WithMain)
-    chrono_apply_warnings(chrono_tests)
-    catch_discover_tests(chrono_tests)
-  endif()
+  add_executable(chrono_tests ${CHRONO_TEST_SOURCES})
+  target_link_libraries(chrono_tests PRIVATE chrono::chrono Catch2::Catch2WithMain)
+  chrono_apply_warnings(chrono_tests)
+  catch_discover_tests(chrono_tests)
 endif()
 
-if(CHRONO_BUILD_BENCHMARKS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/bench_engine.cpp" AND CHRONO_EXISTING_SOURCES)
+if(CHRONO_BUILD_BENCHMARKS)
   set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
   set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
   FetchContent_Declare(
@@ -89,5 +71,21 @@ if(CHRONO_BUILD_BENCHMARKS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/be
 endif()
 
 if(CHRONO_BUILD_PYTHON)
-  message(STATUS "CHRONO_BUILD_PYTHON=ON is reserved for Part 2 (nanobind bindings).")
+  find_package(Python 3.12 REQUIRED COMPONENTS Interpreter Development.Module)
+  execute_process(
+    COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    OUTPUT_VARIABLE nanobind_ROOT
+    RESULT_VARIABLE nanobind_RESULT
+  )
+  if(NOT nanobind_RESULT EQUAL 0)
+    message(FATAL_ERROR "Failed to locate nanobind CMake directory via Python.")
+  endif()
+  find_package(nanobind CONFIG REQUIRED)
+
+  # NOMINSIZE ensures full speed optimization (/O2 / -O3) instead of size optimization.
+  nanobind_add_module(_chrono_core NOMINSIZE bindings/nanobind_module.cpp)
+  target_link_libraries(_chrono_core PRIVATE chrono::chrono)
+  target_compile_features(_chrono_core PRIVATE cxx_std_20)
+  install(TARGETS _chrono_core LIBRARY DESTINATION chrono_backtest)
 endif()
