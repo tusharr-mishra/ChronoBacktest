@@ -9,6 +9,7 @@ import {
 } from "lightweight-charts";
 
 import type { EquityPointDTO } from "../api/types";
+import { InfoTip } from "./InfoTip";
 
 interface EquityDrawdownChartProps {
   equityCurve: EquityPointDTO[];
@@ -132,10 +133,10 @@ export function EquityDrawdownChart({
   return (
     <div className="cb-panel">
       <div className="cb-panel-header">
-        <h3 className="cb-panel-title">{title}</h3>
-        <span className="cb-panel-meta">
-          Synchronized Portfolio Equity ($) &amp; Drawdown (%)
-        </span>
+        <h3 className="cb-panel-title">
+          {title}{" "}
+          <InfoTip text="Green line tracks total account value over time. Red area below shows how far it dipped below its highest point." />
+        </h3>
       </div>
       <div ref={eqRef} style={{ height: 220, width: "100%" }} />
       <div ref={ddRef} style={{ height: 120, width: "100%", marginTop: 6 }} />

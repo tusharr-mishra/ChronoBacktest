@@ -1,4 +1,5 @@
 import type { BacktestResponse, OverfitRisk } from "../api/types";
+import { InfoTip } from "./InfoTip";
 
 interface RiskMetricsGridProps {
   backtest: BacktestResponse | null;
@@ -41,7 +42,10 @@ export function RiskMetricsGrid({
   return (
     <div className="cb-kpi-grid">
       <div className="cb-kpi-card cb-kpi-card-hero">
-        <div className="cb-kpi-label">Total Return</div>
+        <div className="cb-kpi-top">
+          <span className="cb-kpi-label">Total Return</span>
+          <InfoTip text="Overall profit or loss from start to end of the test period." />
+        </div>
         <div
           className="cb-kpi-value tabular-nums"
           style={{ color: retPositive ? "#6EE7B7" : "#FCA5A5" }}
@@ -53,15 +57,17 @@ export function RiskMetricsGrid({
 
       <MetricCard
         label="Sharpe Ratio"
+        tip="Return earned per unit of risk. Higher is better; above 1.0 is generally strong."
         value={metrics.sharpe.toFixed(2)}
-        sub={`VaR (95%) ${pct(metrics.var_95)}`}
+        sub={`VaR ${pct(metrics.var_95)}`}
         tone={metrics.sharpe >= 1 ? "profit" : "default"}
       />
 
       <MetricCard
         label="Max Drawdown"
+        tip="Largest drop from a peak balance to a subsequent low during the test."
         value={`-${pct(metrics.max_drawdown)}`}
-        sub={`Ending $${metrics.final_equity.toLocaleString(undefined, {
+        sub={`Final $${metrics.final_equity.toLocaleString(undefined, {
           maximumFractionDigits: 0,
         })}`}
         tone="loss"
@@ -69,7 +75,10 @@ export function RiskMetricsGrid({
 
       <div className="cb-kpi-card">
         <div className="cb-kpi-top">
-          <span className="cb-kpi-label">Deflated Sharpe</span>
+          <span className="cb-kpi-label">
+            Deflated Sharpe{" "}
+            <InfoTip text="Adjusts the Sharpe Ratio for luck and multiple strategy trials. Closer to 1.0 means lower chance of overfitting." />
+          </span>
           <span className={riskBadgeClass(dsr.overfit_risk)}>
             {dsr.overfit_risk}
           </span>
@@ -84,25 +93,27 @@ export function RiskMetricsGrid({
         <>
           <MetricCard
             label="Sortino Ratio"
+            tip="Similar to Sharpe, but only penalizes losing volatility instead of upside swings."
             value={metrics.sortino.toFixed(2)}
             sub={`Turnover ${metrics.turnover.toFixed(2)}×`}
           />
           <MetricCard
             label="Calmar Ratio"
+            tip="Annualized return divided by maximum drawdown. Higher means smoother growth."
             value={metrics.calmar.toFixed(2)}
-            sub={`${metrics.total_trades} closed trades`}
+            sub={`${metrics.total_trades} trades`}
           />
           <MetricCard
             label="Win Rate"
+            tip="Percentage of closed trades that ended with a net profit after fees."
             value={pct(metrics.win_rate)}
-            sub={`Profit Factor ${
-              metrics.profit_factor >= 1e8 ? "∞" : metrics.profit_factor.toFixed(2)
-            }`}
+            sub={`PF ${metrics.profit_factor >= 1e8 ? "∞" : metrics.profit_factor.toFixed(2)}`}
           />
           <MetricCard
-            label="Execution Time"
+            label="Engine Time"
+            tip="How fast the C++20 engine simulated every historical bar."
             value={`${engine_execution_ms.toFixed(2)} ms`}
-            sub={`${bar_count.toLocaleString()} bars · ${metrics.total_fills} fills`}
+            sub={`${bar_count.toLocaleString()} bars`}
           />
         </>
       )}
@@ -112,12 +123,13 @@ export function RiskMetricsGrid({
 
 interface MetricCardProps {
   label: string;
+  tip: string;
   value: string;
   sub: string;
   tone?: "default" | "profit" | "loss";
 }
 
-function MetricCard({ label, value, sub, tone = "default" }: MetricCardProps) {
+function MetricCard({ label, tip, value, sub, tone = "default" }: MetricCardProps) {
   const toneClass =
     tone === "profit"
       ? "cb-text-profit"
@@ -126,7 +138,10 @@ function MetricCard({ label, value, sub, tone = "default" }: MetricCardProps) {
         : "";
   return (
     <div className="cb-kpi-card">
-      <div className="cb-kpi-label">{label}</div>
+      <div className="cb-kpi-top">
+        <span className="cb-kpi-label">{label}</span>
+        <InfoTip text={tip} />
+      </div>
       <div className={`cb-kpi-value tabular-nums ${toneClass}`}>{value}</div>
       <div className="cb-kpi-sub tabular-nums">{sub}</div>
     </div>

@@ -12,6 +12,7 @@ import {
 
 import type { WalkForwardResponse } from "../api/types";
 import { EquityDrawdownChart } from "./EquityDrawdownChart";
+import { InfoTip } from "./InfoTip";
 
 interface WalkForwardPanelProps {
   result: WalkForwardResponse | null;
@@ -99,8 +100,10 @@ export function WalkForwardPanel({
 
       <div className="cb-panel">
         <div className="cb-panel-header">
-          <h3 className="cb-panel-title">In-Sample vs. Out-of-Sample Sharpe Decay</h3>
-          <span className="cb-panel-meta">Higher OOS bars confirm real out-of-sample edge</span>
+          <h3 className="cb-panel-title">
+            In-Sample vs. Out-of-Sample Sharpe{" "}
+            <InfoTip text="Compares training performance (blue) against unseen future data (green). Similar bars indicate less overfitting." />
+          </h3>
         </div>
         <div style={{ height: 260, width: "100%" }}>
           <ResponsiveContainer width="100%" height="100%">

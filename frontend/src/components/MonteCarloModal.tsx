@@ -10,6 +10,7 @@ import {
 } from "recharts";
 
 import type { MonteCarloDTO } from "../api/types";
+import { InfoTip } from "./InfoTip";
 
 interface MonteCarloModalProps {
   monteCarlo: MonteCarloDTO;
@@ -70,11 +71,9 @@ export function MonteCarloModal({ monteCarlo, var95 }: MonteCarloModalProps) {
       <div className="cb-panel">
         <div className="cb-panel-header">
           <h3 className="cb-panel-title">
-            Bootstrap Equity Confidence Fan (5th / 25th / 50th / 75th / 95th Percentiles)
+            Monte Carlo Confidence Fan{" "}
+            <InfoTip text="Shuffles your past trades 1,000 times to show optimistic (top), typical (middle), and pessimistic (bottom) outcomes." />
           </h3>
-          <span className="cb-panel-meta">
-            Reshuffles realized trade order to stress-test sequence risk
-          </span>
         </div>
 
         <div style={{ height: 340, width: "100%" }}>

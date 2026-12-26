@@ -13,6 +13,7 @@ import {
 } from "lightweight-charts";
 
 import type { BarDTO, TradeDTO } from "../api/types";
+import { InfoTip } from "./InfoTip";
 
 interface CandlestickChartProps {
   bars: BarDTO[];
@@ -149,11 +150,9 @@ export function CandlestickChart({
     <div className="cb-panel">
       <div className="cb-panel-header">
         <h3 className="cb-panel-title">
-          {symbolLabel} Price Action &amp; Trade Execution Markers
+          {symbolLabel} Price Chart{" "}
+          <InfoTip text="Green candles = price rose that day. Red = price fell. Arrows mark trade entries (L = Buy, S = Sell); dots mark exits." />
         </h3>
-        <span className="cb-panel-meta tabular-nums">
-          {bars.length.toLocaleString()} bars · {trades.length} round-trip trades
-        </span>
       </div>
       <div ref={containerRef} style={{ height: 360, width: "100%" }} />
     </div>

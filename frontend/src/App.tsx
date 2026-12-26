@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BackendPipelineCard } from "./components/BackendPipelineCard";
 import { CandlestickChart } from "./components/CandlestickChart";
 import { EquityDrawdownChart } from "./components/EquityDrawdownChart";
+import { GuideModal } from "./components/GuideModal";
 import { HeaderBar } from "./components/HeaderBar";
 import { MonteCarloModal } from "./components/MonteCarloModal";
 import { RiskMetricsGrid } from "./components/RiskMetricsGrid";
@@ -26,14 +27,14 @@ export default function App() {
   const wb = useBacktestWorkbench();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   return (
     <div className="cb-app">
       <HeaderBar
-        health={wb.health}
-        backtest={wb.backtest}
         runCount={wb.runs.length}
         onToggleHistory={() => setHistoryOpen(true)}
+        onOpenGuide={() => setGuideOpen(true)}
       />
 
       <div className="cb-body">
@@ -135,6 +136,8 @@ export default function App() {
         }}
         onDelete={(id) => void wb.deleteRun(id)}
       />
+
+      <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }
