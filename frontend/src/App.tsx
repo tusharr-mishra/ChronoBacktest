@@ -37,6 +37,10 @@ export default function App() {
         runCount={wb.runs.length}
         onToggleHistory={() => setHistoryOpen(true)}
         onOpenGuide={() => setGuideOpen(true)}
+        onGoHome={() => {
+          setActiveTab("overview");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
       />
 
       <div className="cb-body">

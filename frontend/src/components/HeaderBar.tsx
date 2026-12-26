@@ -4,21 +4,29 @@ interface HeaderBarProps {
   runCount: number;
   onToggleHistory: () => void;
   onOpenGuide: () => void;
+  onGoHome: () => void;
 }
 
 export function HeaderBar({
   runCount,
   onToggleHistory,
   onOpenGuide,
+  onGoHome,
 }: HeaderBarProps) {
   return (
     <header className="cb-header">
-      <div className="cb-brand">
+      <button
+        type="button"
+        onClick={onGoHome}
+        className="cb-brand"
+        style={{ background: "none", border: "none", padding: 0, cursor: "pointer" }}
+        aria-label="Go to Overview"
+      >
         <div className="cb-brand-badge">
           <Activity size={20} />
         </div>
         <h1 className="cb-brand-title">ChronoBacktest</h1>
-      </div>
+      </button>
 
       <div className="cb-header-actions">
         <button type="button" onClick={onOpenGuide} className="cb-btn-outline">
