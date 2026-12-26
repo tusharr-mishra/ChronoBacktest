@@ -40,13 +40,8 @@ if(CHRONO_BUILD_TESTS)
   include(Catch)
 
   set(CHRONO_TEST_SOURCES
-    tests/test_ring_buffer.cpp
-    tests/test_indicators.cpp
-    tests/test_data_feed.cpp
-    tests/test_execution_slippage.cpp
-    tests/test_portfolio_accounting.cpp
-    tests/test_lookahead_invariant.cpp
-    tests/test_walk_forward_core.cpp
+    tests/test_core.cpp
+    tests/test_engine_invariants.cpp
   )
 
   add_executable(chrono_tests ${CHRONO_TEST_SOURCES})

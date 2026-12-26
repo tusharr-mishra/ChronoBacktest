@@ -37,10 +37,13 @@ data/*
 !data/samples/
 !data/samples/**
 
-# Databases & local scratch
+# Databases, secrets & local scratch
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
+data/.jwt_secret
 *.log
 .DS_Store
 Thumbs.db

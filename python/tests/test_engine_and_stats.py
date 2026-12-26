@@ -1,4 +1,8 @@
-"""Equivalence tests verifying C++20 nanobind core matches pure-Python baseline."""
+"""Engine equivalence, walk-forward determinism, and quantitative stats tests.
+
+Consolidates C++20/Python parity checks, multi-threaded walk-forward isolation,
+Deflated Sharpe Ratio analytical checks, Monte Carlo bootstrap, and LTTB tests.
+"""
 
 from __future__ import annotations
 
@@ -8,13 +12,20 @@ import numpy as np
 from chrono_backtest import (
     BacktestConfig,
     StrategyParams,
+    WalkForwardConfig,
     run_backtest,
     run_backtest_arrays,
     run_pairs_backtest,
+    run_walk_forward_arrays,
 )
 from chrono_backtest._chrono_core import make_bars_from_arrays
 from chrono_backtest.baseline_python_engine import run_python_baseline_dual_ema
 from chrono_backtest.data_loader import SAMPLES_DIR, load_ohlcv_csv
+from chrono_backtest.stats import (
+    compute_deflated_sharpe_ratio,
+    lttb_downsample_indices,
+    run_monte_carlo_bootstrap,
+)
 
 
 def _synthetic_ohlcv(n: int = 400, seed: int = 123) -> tuple[
@@ -156,3 +167,114 @@ def test_pairs_backtest_runs_on_sample_data() -> None:
     res = run_pairs_backtest(bars_a, bars_b, cfg, params)
     assert len(res.equity_curve) == len(bars_a) + len(bars_b)
     assert math.isfinite(res.metrics.final_equity)
+
+
+def test_walk_forward_no_overlap_and_multithreaded_determinism() -> None:
+    arrays = load_ohlcv_csv(SAMPLES_DIR / "SPY_1d.csv")
+    grid: list[StrategyParams] = []
+    for fast in (5, 10, 15):
+        for slow in (25, 40, 60):
+            p = StrategyParams()
+            p.fast_period = fast
+            p.slow_period = slow
+            p.atr_period = 14
+            grid.append(p)
+
+    cfg1 = WalkForwardConfig()
+    cfg1.is_bars = 250
+    cfg1.oos_bars = 100
+    cfg1.step_bars = 100
+    cfg1.num_threads = 1
+
+    cfg4 = WalkForwardConfig()
+    cfg4.is_bars = 250
+    cfg4.oos_bars = 100
+    cfg4.step_bars = 100
+    cfg4.num_threads = 4
+
+    r1 = run_walk_forward_arrays(
+        arrays.timestamps,
+        arrays.open,
+        arrays.high,
+        arrays.low,
+        arrays.close,
+        arrays.volume,
+        cfg1,
+        "dual_ema_atr",
+        grid,
+        0,
+    )
+    r4 = run_walk_forward_arrays(
+        arrays.timestamps,
+        arrays.open,
+        arrays.high,
+        arrays.low,
+        arrays.close,
+        arrays.volume,
+        cfg4,
+        "dual_ema_atr",
+        grid,
+        0,
+    )
+
+    assert len(r1.folds) >= 5
+    assert len(r1.folds) == len(r4.folds)
+    for idx, (f1, f4) in enumerate(zip(r1.folds, r4.folds, strict=True)):
+        assert f1.is_end == f1.oos_start
+        assert f1.is_start < f1.is_end < f1.oos_end
+        if idx > 0:
+            assert r1.folds[idx - 1].oos_end <= f1.oos_start
+        assert f1.best_params.fast_period == f4.best_params.fast_period
+        assert f1.best_params.slow_period == f4.best_params.slow_period
+        assert math.isclose(f1.oos_metrics.final_equity, f4.oos_metrics.final_equity, rel_tol=1e-9)
+
+    assert math.isclose(r1.walk_forward_efficiency, r4.walk_forward_efficiency, rel_tol=1e-12)
+    assert math.isclose(r1.mean_sharpe_decay, r4.mean_sharpe_decay, rel_tol=1e-12)
+
+
+def test_dsr_decreases_as_trial_count_increases() -> None:
+    rng = np.random.default_rng(7)
+    rets = rng.normal(0.001, 0.01, size=500)
+    d_low_m = compute_deflated_sharpe_ratio(rets, num_trials=2, trial_sr_variance=0.01)
+    d_high_m = compute_deflated_sharpe_ratio(rets, num_trials=200, trial_sr_variance=0.01)
+    assert d_high_m.expected_max_sr > d_low_m.expected_max_sr
+    assert d_high_m.dsr < d_low_m.dsr
+
+
+def test_dsr_single_strong_trial_near_one() -> None:
+    rng = np.random.default_rng(99)
+    rets = rng.normal(0.005, 0.01, size=1000)
+    res = compute_deflated_sharpe_ratio(rets, num_trials=1, trial_sr_variance=0.0)
+    assert res.dsr > 0.99
+    assert res.overfit_risk == "LOW"
+
+
+def test_dsr_penalizes_negative_skew_and_fat_tails() -> None:
+    rng = np.random.default_rng(12)
+    gaussian = rng.normal(0.002, 0.01, size=600)
+    fat_neg = gaussian.copy()
+    fat_neg[::50] = -0.10
+    r_gauss = compute_deflated_sharpe_ratio(gaussian, num_trials=1, observed_sr=0.15)
+    r_fat = compute_deflated_sharpe_ratio(fat_neg, num_trials=1, observed_sr=0.15)
+    assert r_fat.skewness < r_gauss.skewness
+    assert r_fat.excess_kurtosis > r_gauss.excess_kurtosis
+    assert r_fat.dsr < r_gauss.dsr
+
+
+def test_monte_carlo_deterministic_seed_and_ordering() -> None:
+    pnls = [100.0, -50.0, 200.0, -80.0, 150.0, -30.0, 90.0]
+    mc1 = run_monte_carlo_bootstrap(pnls, initial_capital=10_000.0, n_simulations=1000, seed=42)
+    mc2 = run_monte_carlo_bootstrap(pnls, initial_capital=10_000.0, n_simulations=1000, seed=42)
+    assert mc1.p50 == mc2.p50
+    assert mc1.p05[-1] <= mc1.p25[-1] <= mc1.p50[-1] <= mc1.p75[-1] <= mc1.p95[-1]
+    assert 0.0 <= mc1.prob_dd_gt_20 <= 1.0
+
+
+def test_lttb_preserves_endpoints_and_pinned_markers() -> None:
+    ts = list(range(1000))
+    vals = [float(np.sin(i * 0.05)) for i in ts]
+    pinned = {123, 456, 789}
+    idx = lttb_downsample_indices(ts, vals, threshold=50, pinned_timestamps=pinned)
+    assert idx[0] == 0
+    assert idx[-1] == 999
+    assert pinned.issubset(set(idx))

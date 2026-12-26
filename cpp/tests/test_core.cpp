@@ -1,3 +1,6 @@
+// Core unit tests for ChronoBacktest primitives:
+// RingBuffer, fixed-capacity EventQueue, O(1) indicators, and CsvDataFeed.
+
 #include <algorithm>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -6,7 +9,11 @@
 #include <random>
 #include <vector>
 
+#include "chrono/data_feed.hpp"
+#include "chrono/events.hpp"
 #include "chrono/indicators.hpp"
+#include "chrono/ring_buffer.hpp"
+#include "chrono/types.hpp"
 
 namespace {
 
@@ -34,6 +41,82 @@ double brute_variance(const std::vector<double>& data,
 }
 
 }  // namespace
+
+// -----------------------------------------------------------------------------
+// RingBuffer & EventQueue
+// -----------------------------------------------------------------------------
+
+TEST_CASE("Static RingBuffer preserves causal lag ordering across wrap-around", "[ring_buffer]") {
+  chrono::RingBuffer<int, 3> buf;
+  REQUIRE(buf.empty());
+  REQUIRE(buf.capacity() == 3);
+
+  buf.push(10);
+  buf.push(20);
+  REQUIRE(buf.size() == 2);
+  REQUIRE(buf[0] == 20);
+  REQUIRE(buf[1] == 10);
+  REQUIRE(buf.oldest() == 10);
+
+  buf.push(30);
+  REQUIRE(buf.full());
+  REQUIRE(buf[0] == 30);
+  REQUIRE(buf[1] == 20);
+  REQUIRE(buf[2] == 10);
+
+  buf.push(40);
+  REQUIRE(buf.size() == 3);
+  REQUIRE(buf[0] == 40);
+  REQUIRE(buf[1] == 30);
+  REQUIRE(buf[2] == 20);
+  REQUIRE(buf.oldest() == 20);
+}
+
+TEST_CASE("Dynamic RingBuffer rejects zero capacity and matches wrap-around semantics",
+          "[ring_buffer]") {
+  REQUIRE_THROWS_AS(chrono::RingBuffer<double>(0), std::invalid_argument);
+
+  chrono::RingBuffer<double> buf(4);
+  for (int i = 1; i <= 10; ++i) {
+    buf.push(static_cast<double>(i));
+  }
+  REQUIRE(buf.full());
+  REQUIRE(buf.size() == 4);
+  REQUIRE(buf[0] == 10.0);
+  REQUIRE(buf[1] == 9.0);
+  REQUIRE(buf[2] == 8.0);
+  REQUIRE(buf[3] == 7.0);
+  REQUIRE(buf.oldest() == 7.0);
+}
+
+TEST_CASE("EventQueue maintains FIFO ordering and respects capacity", "[events]") {
+  chrono::EventQueue<2> q;
+  REQUIRE(q.empty());
+
+  chrono::MarketEvent m1{};
+  m1.bar.timestamp = 1;
+  chrono::OrderEvent o1{};
+  o1.timestamp = 2;
+  o1.order_id = 42;
+
+  REQUIRE(q.push(m1));
+  REQUIRE(q.push(o1));
+  REQUIRE(q.full());
+  REQUIRE_FALSE(q.push(m1));
+
+  const auto e1 = q.pop();
+  REQUIRE(std::holds_alternative<chrono::MarketEvent>(e1));
+  REQUIRE(std::get<chrono::MarketEvent>(e1).bar.timestamp == 1);
+
+  const auto e2 = q.pop();
+  REQUIRE(std::holds_alternative<chrono::OrderEvent>(e2));
+  REQUIRE(std::get<chrono::OrderEvent>(e2).order_id == 42);
+  REQUIRE(q.empty());
+}
+
+// -----------------------------------------------------------------------------
+// O(1) Streaming Indicators
+// -----------------------------------------------------------------------------
 
 TEST_CASE("SMA and RollingStats match brute-force references within 1e-9", "[indicators]") {
   std::mt19937_64 rng(20261226);
@@ -140,4 +223,57 @@ TEST_CASE("ATR and RSI produce bounded causal values", "[indicators]") {
   REQUIRE(atr.value() == Catch::Approx(3.0).margin(1e-9));
   REQUIRE(rsi.ready());
   REQUIRE(rsi.value() == Catch::Approx(100.0).margin(1e-9));
+}
+
+// -----------------------------------------------------------------------------
+// Chronological CsvDataFeed
+// -----------------------------------------------------------------------------
+
+TEST_CASE("CsvDataFeed merges multi-symbol streams in strict chronological order", "[data_feed]") {
+  chrono::CsvDataFeed feed;
+
+  std::vector<chrono::Bar> sym0{
+      {.timestamp = 100, .open = 10, .high = 11, .low = 9, .close = 10.5, .volume = 100},
+      {.timestamp = 300, .open = 11, .high = 12, .low = 10, .close = 11.5, .volume = 100},
+      {.timestamp = 500, .open = 12, .high = 13, .low = 11, .close = 12.5, .volume = 100},
+  };
+  std::vector<chrono::Bar> sym1{
+      {.timestamp = 100, .open = 20, .high = 21, .low = 19, .close = 20.5, .volume = 200},
+      {.timestamp = 200, .open = 21, .high = 22, .low = 20, .close = 21.5, .volume = 200},
+      {.timestamp = 400, .open = 22, .high = 23, .low = 21, .close = 22.5, .volume = 200},
+  };
+
+  feed.add_symbol_bars(0, sym0);
+  feed.add_symbol_bars(1, sym1);
+
+  const auto merged = feed.load_all();
+  REQUIRE(merged.size() == 6);
+  REQUIRE(merged[0].timestamp == 100);
+  REQUIRE(merged[0].symbol_id == 0);
+  REQUIRE(merged[1].timestamp == 100);
+  REQUIRE(merged[1].symbol_id == 1);
+  REQUIRE(merged[2].timestamp == 200);
+  REQUIRE(merged[2].symbol_id == 1);
+  REQUIRE(merged[3].timestamp == 300);
+  REQUIRE(merged[3].symbol_id == 0);
+  REQUIRE(merged[4].timestamp == 400);
+  REQUIRE(merged[4].symbol_id == 1);
+  REQUIRE(merged[5].timestamp == 500);
+  REQUIRE(merged[5].symbol_id == 0);
+}
+
+TEST_CASE("CsvDataFeed rejects duplicate and out-of-order timestamps per symbol", "[data_feed]") {
+  chrono::CsvDataFeed feed;
+
+  std::vector<chrono::Bar> duplicate{
+      {.timestamp = 100, .open = 1, .high = 1, .low = 1, .close = 1, .volume = 10},
+      {.timestamp = 100, .open = 1, .high = 1, .low = 1, .close = 1, .volume = 10},
+  };
+  REQUIRE_THROWS_AS(feed.add_symbol_bars(0, duplicate), std::invalid_argument);
+
+  std::vector<chrono::Bar> reversed{
+      {.timestamp = 200, .open = 1, .high = 1, .low = 1, .close = 1, .volume = 10},
+      {.timestamp = 100, .open = 1, .high = 1, .low = 1, .close = 1, .volume = 10},
+  };
+  REQUIRE_THROWS_AS(feed.add_symbol_bars(0, reversed), std::invalid_argument);
 }

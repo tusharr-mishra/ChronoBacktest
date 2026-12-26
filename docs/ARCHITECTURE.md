@@ -5,15 +5,15 @@
 ```text
 +-------------------------------------------------------------------------+
 |                    React 19 + TypeScript Workbench                      |
-|  TradingView lightweight-charts v5  |  Recharts  |  Tailwind CSS v4     |
-|  Overview & Candles | Walk-Forward  | Monte Carlo | Trade Blotter       |
+|  TradingView lightweight-charts v5  |  Recharts  |  Vanilla CSS         |
+|  Overview | Analytics | Walk-Forward | Monte Carlo | Trades | Live Paper|
 +------------------------------------+------------------------------------+
                                      | HTTP JSON (/api/* via Vite proxy)
                                      v
 +-------------------------------------------------------------------------+
 |                  FastAPI Orchestration Layer (Python 3.12+)             |
-|  Pydantic v2 strict schemas  |  SQLite WAL Run History  |  LTTB         |
-|  Deflated Sharpe Ratio (DSR) |  1,000-sim Monte Carlo Bootstrap         |
+|  Pydantic v2 schemas  |  SQLite WAL (users + runs)  |  scrypt/HS256 JWT |
+|  Deflated Sharpe Ratio (DSR) |  1,000-sim Monte Carlo  |  LTTB          |
 +------------------------------------+------------------------------------+
                                      | nanobind (NOMINSIZE, /O2 / -O3)
                                      | nb::gil_scoped_release
