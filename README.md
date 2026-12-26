@@ -8,38 +8,7 @@ It also includes a **free Live Paper-Trading tab** (real-time Binance crypto pri
 
 ## System Architecture (MVC + High-Performance Core)
 
-```text
-┌──────────────────────────────────────────────────────────────────────┐
-│  VIEW — React 19 + TypeScript + Vanilla CSS (frontend/)              │
-│  Overview │ Analytics │ Walk-Forward │ Monte Carlo │ Trades │ Live   │
-│  TradingView lightweight-charts v5  ·  Recharts  ·  Guide & Tooltips │
-└───────────────────────────────────┬──────────────────────────────────┘
-                                    │ HTTP JSON (/api/* via Vite proxy)
-                                    ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│  CONTROLLER — FastAPI Routers (python/chrono_backtest/api/)          │
-│  routes_auth.py      → /api/auth/register, /login, /me               │
-│  routes_backtest.py  → /api/health, /datasets, /backtest,            │
-│                        /walk-forward, /runs (owner-scoped)           │
-└───────────────────┬──────────────────────────────────┬───────────────┘
-                    │                                  │
-                    ▼                                  ▼
-┌────────────────────────────────────┐  ┌──────────────────────────────┐
-│  MODEL — Schemas & Persistence     │  │  SERVICES — Quant & Auth     │
-│  schemas.py (Pydantic v2)          │  │  auth.py (scrypt + HS256 JWT)│
-│  storage.py (SQLite WAL, users +   │  │  stats.py (DSR, Monte Carlo, │
-│              owner-scoped runs)    │  │            LTTB downsampler) │
-│                                    │  │  data_loader.py (CSV/yfinance│
-└────────────────────────────────────┘  └──────────────┬───────────────┘
-                                                       │ nanobind (GIL released)
-                                                       ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│  ENGINE — Standalone C++20 Core (cpp/)                               │
-│  CsvDataFeed (min-heap)  ·  O(1) Indicators (Welford, Monotonic Deq) │
-│  Two-Phase Causal Loop   ·  ExecutionSimulator (gap, fee, sqrt imp.) │
-│  RiskManager & Portfolio ·  4 Strategies  ·  std::jthread WF Pool    │
-└──────────────────────────────────────────────────────────────────────┘
-```
+![ChronoBacktest Architecture](docs/architecture.jpg)
 
 ### How Zero-Lookahead Works (Two-Phase Loop)
 At every historical bar `t`:
