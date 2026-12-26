@@ -39,12 +39,9 @@ export function StrategyConfigSidebar({
     <aside className="cb-sidebar">
       <section className="cb-side-section">
         <h2 className="cb-side-heading">Data &amp; Strategy</h2>
-        <p className="cb-side-hint">
-          Select historical OHLCV data and the trading logic evaluated inside C++20.
-        </p>
 
         <label className="cb-field">
-          <span className="cb-field-label">Primary Dataset</span>
+          <span className="cb-field-label">Dataset</span>
           <select
             className="cb-select"
             value={config.dataset_id}
@@ -52,7 +49,7 @@ export function StrategyConfigSidebar({
           >
             {datasets.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.symbol} ({d.timeframe}) · {d.bar_count.toLocaleString()} bars
+                {d.symbol} ({d.timeframe}) — {d.bar_count.toLocaleString()} bars
               </option>
             ))}
           </select>
@@ -92,7 +89,7 @@ export function StrategyConfigSidebar({
       </section>
 
       <section className="cb-side-section">
-        <h2 className="cb-side-heading">Strategy Parameters</h2>
+        <h2 className="cb-side-heading">Parameters</h2>
 
         {config.strategy === "dual_ema_atr" ? (
           <div className="cb-grid-2">
@@ -178,10 +175,7 @@ export function StrategyConfigSidebar({
       </section>
 
       <section className="cb-side-section">
-        <h2 className="cb-side-heading">Execution Friction</h2>
-        <p className="cb-side-hint">
-          Applies next-bar slippage, square-root market impact, and commissions.
-        </p>
+        <h2 className="cb-side-heading">Execution</h2>
         <div className="cb-grid-2">
           <NumberField
             label="Capital ($)"
@@ -215,7 +209,7 @@ export function StrategyConfigSidebar({
       </section>
 
       <section className="cb-side-section">
-        <h2 className="cb-side-heading">Risk Controls</h2>
+        <h2 className="cb-side-heading">Risk Limits</h2>
         <div className="cb-grid-2">
           <NumberField
             label="Max Leverage"
@@ -226,7 +220,7 @@ export function StrategyConfigSidebar({
             onChange={(v) => update("max_leverage", v)}
           />
           <NumberField
-            label="Max DD Limit"
+            label="Max Drawdown"
             value={config.max_drawdown_limit}
             step={0.05}
             min={0.05}
@@ -244,7 +238,7 @@ export function StrategyConfigSidebar({
         </label>
       </section>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <button
           type="button"
           disabled={loading}
@@ -252,7 +246,7 @@ export function StrategyConfigSidebar({
           className="cb-btn-primary"
         >
           {loading ? <RefreshCw size={16} className="cb-spin" /> : <Play size={16} />}
-          <span>{loading ? "Simulating..." : "Run Backtest"}</span>
+          <span>{loading ? "Running..." : "Run Backtest"}</span>
         </button>
 
         <button

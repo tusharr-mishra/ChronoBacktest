@@ -36,15 +36,16 @@ export function EquityDrawdownChart({
     const eqChart = createChart(eqEl, {
       layout: {
         background: { type: ColorType.Solid, color: "#FFFFFF" },
-        textColor: "#0B1957",
+        textColor: "#0F172A",
         fontFamily: '"Times New Roman", Times, Georgia, serif',
+        fontSize: 13,
       },
       grid: {
-        vertLines: { color: "#E6D8C7" },
-        horzLines: { color: "#E6D8C7" },
+        vertLines: { color: "#E2E8F0" },
+        horzLines: { color: "#E2E8F0" },
       },
-      rightPriceScale: { borderColor: "#D4C0A8" },
-      timeScale: { borderColor: "#D4C0A8", visible: false },
+      rightPriceScale: { borderColor: "#CBD5E1" },
+      timeScale: { borderColor: "#CBD5E1", visible: false },
       width: eqEl.clientWidth,
       height: 220,
     });
@@ -52,15 +53,16 @@ export function EquityDrawdownChart({
     const ddChart = createChart(ddEl, {
       layout: {
         background: { type: ColorType.Solid, color: "#FFFFFF" },
-        textColor: "#0B1957",
+        textColor: "#0F172A",
         fontFamily: '"Times New Roman", Times, Georgia, serif',
+        fontSize: 13,
       },
       grid: {
-        vertLines: { color: "#E6D8C7" },
-        horzLines: { color: "#E6D8C7" },
+        vertLines: { color: "#E2E8F0" },
+        horzLines: { color: "#E2E8F0" },
       },
-      rightPriceScale: { borderColor: "#D4C0A8" },
-      timeScale: { borderColor: "#D4C0A8", timeVisible: true },
+      rightPriceScale: { borderColor: "#CBD5E1" },
+      timeScale: { borderColor: "#CBD5E1", timeVisible: true },
       width: ddEl.clientWidth,
       height: 120,
     });
@@ -114,6 +116,8 @@ export function EquityDrawdownChart({
       if (width && width > 0) {
         eqChart.applyOptions({ width });
         ddChart.applyOptions({ width });
+        eqChart.timeScale().fitContent();
+        ddChart.timeScale().fitContent();
       }
     });
     observer.observe(eqEl);

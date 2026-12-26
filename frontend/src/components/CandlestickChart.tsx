@@ -40,19 +40,20 @@ export function CandlestickChart({
     const chart = createChart(container, {
       layout: {
         background: { type: ColorType.Solid, color: "#FFFFFF" },
-        textColor: "#0B1957",
+        textColor: "#0F172A",
         fontFamily: '"Times New Roman", Times, Georgia, serif',
+        fontSize: 13,
       },
       grid: {
-        vertLines: { color: "#E6D8C7" },
-        horzLines: { color: "#E6D8C7" },
+        vertLines: { color: "#E2E8F0" },
+        horzLines: { color: "#E2E8F0" },
       },
       crosshair: {
-        vertLine: { color: "#0B1957" },
-        horzLine: { color: "#0B1957" },
+        vertLine: { color: "#0F172A" },
+        horzLine: { color: "#0F172A" },
       },
-      rightPriceScale: { borderColor: "#D4C0A8" },
-      timeScale: { borderColor: "#D4C0A8", timeVisible: true },
+      rightPriceScale: { borderColor: "#CBD5E1" },
+      timeScale: { borderColor: "#CBD5E1", timeVisible: true },
       width: container.clientWidth,
       height: 360,
     });
@@ -133,6 +134,7 @@ export function CandlestickChart({
       const width = entries[0]?.contentRect.width;
       if (width && width > 0) {
         chart.applyOptions({ width });
+        chart.timeScale().fitContent();
       }
     });
     observer.observe(container);

@@ -12,13 +12,14 @@ import { TradeBlotter } from "./components/TradeBlotter";
 import { WalkForwardPanel } from "./components/WalkForwardPanel";
 import { useBacktestWorkbench } from "./hooks/useBacktestWorkbench";
 
-type TabId = "overview" | "walk-forward" | "monte-carlo" | "blotter";
+type TabId = "overview" | "analytics" | "walk-forward" | "monte-carlo" | "trades";
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: "overview", label: "Overview & Charts" },
-  { id: "walk-forward", label: "Walk-Forward Analysis" },
-  { id: "monte-carlo", label: "Monte Carlo Simulation" },
-  { id: "blotter", label: "Trade Blotter" },
+  { id: "overview", label: "Overview" },
+  { id: "analytics", label: "Analytics" },
+  { id: "walk-forward", label: "Walk-Forward" },
+  { id: "monte-carlo", label: "Monte Carlo" },
+  { id: "trades", label: "Trades" },
 ];
 
 export default function App() {
@@ -53,6 +54,19 @@ export default function App() {
         />
 
         <main className="cb-main">
+          <nav className="cb-nav" aria-label="Primary navigation">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`cb-tab ${activeTab === tab.id ? "cb-tab-active" : ""}`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+
           {wb.error && (
             <div className="cb-error-banner">
               <span>{wb.error}</span>
@@ -66,31 +80,26 @@ export default function App() {
             </div>
           )}
 
-          <BackendPipelineCard backtest={wb.backtest} />
-
-          <RiskMetricsGrid backtest={wb.backtest} loading={wb.loading} />
-
-          <nav className="cb-tabs" aria-label="Workbench views">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`cb-tab ${activeTab === tab.id ? "cb-tab-active" : ""}`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-
-          {activeTab === "overview" && wb.backtest && (
+          {activeTab === "overview" && (
             <div className="cb-stack">
-              <CandlestickChart
-                bars={wb.bars}
-                trades={wb.backtest.trades}
-                symbolLabel={wb.config.dataset_id}
-              />
-              <EquityDrawdownChart equityCurve={wb.backtest.equity_curve} />
+              <RiskMetricsGrid backtest={wb.backtest} loading={wb.loading} compact />
+              {wb.backtest && (
+                <>
+                  <EquityDrawdownChart equityCurve={wb.backtest.equity_curve} />
+                  <CandlestickChart
+                    bars={wb.bars}
+                    trades={wb.backtest.trades}
+                    symbolLabel={wb.config.dataset_id}
+                  />
+                </>
+              )}
+            </div>
+          )}
+
+          {activeTab === "analytics" && (
+            <div className="cb-stack">
+              <RiskMetricsGrid backtest={wb.backtest} loading={wb.loading} />
+              <BackendPipelineCard backtest={wb.backtest} />
             </div>
           )}
 
@@ -109,7 +118,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === "blotter" && wb.backtest && (
+          {activeTab === "trades" && wb.backtest && (
             <TradeBlotter trades={wb.backtest.trades} />
           )}
         </main>

@@ -71,8 +71,8 @@ export function TradeBlotter({ trades }: TradeBlotterProps) {
       <div className="cb-toolbar">
         <input
           type="text"
-          className="cb-input"
-          style={{ maxWidth: 280 }}
+          className="cb-input cb-input-light"
+          style={{ maxWidth: 320 }}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
