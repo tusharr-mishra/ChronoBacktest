@@ -35,45 +35,47 @@ export function EquityDrawdownChart({
 
     const eqChart = createChart(eqEl, {
       layout: {
-        background: { type: ColorType.Solid, color: "#111827" },
-        textColor: "#94A3B8",
+        background: { type: ColorType.Solid, color: "#FFFFFF" },
+        textColor: "#0B1957",
+        fontFamily: '"Times New Roman", Times, Georgia, serif',
       },
       grid: {
-        vertLines: { color: "#1F2937" },
-        horzLines: { color: "#1F2937" },
+        vertLines: { color: "#E6D8C7" },
+        horzLines: { color: "#E6D8C7" },
       },
-      rightPriceScale: { borderColor: "#1F2937" },
-      timeScale: { borderColor: "#1F2937", visible: false },
+      rightPriceScale: { borderColor: "#D4C0A8" },
+      timeScale: { borderColor: "#D4C0A8", visible: false },
       width: eqEl.clientWidth,
       height: 220,
     });
 
     const ddChart = createChart(ddEl, {
       layout: {
-        background: { type: ColorType.Solid, color: "#111827" },
-        textColor: "#94A3B8",
+        background: { type: ColorType.Solid, color: "#FFFFFF" },
+        textColor: "#0B1957",
+        fontFamily: '"Times New Roman", Times, Georgia, serif',
       },
       grid: {
-        vertLines: { color: "#1F2937" },
-        horzLines: { color: "#1F2937" },
+        vertLines: { color: "#E6D8C7" },
+        horzLines: { color: "#E6D8C7" },
       },
-      rightPriceScale: { borderColor: "#1F2937" },
-      timeScale: { borderColor: "#1F2937", timeVisible: true },
+      rightPriceScale: { borderColor: "#D4C0A8" },
+      timeScale: { borderColor: "#D4C0A8", timeVisible: true },
       width: ddEl.clientWidth,
       height: 120,
     });
 
     const eqSeries = eqChart.addSeries(AreaSeries, {
-      lineColor: "#10B981",
-      topColor: "rgba(16, 185, 129, 0.28)",
-      bottomColor: "rgba(16, 185, 129, 0.02)",
+      lineColor: "#0D8A5E",
+      topColor: "rgba(16, 185, 129, 0.30)",
+      bottomColor: "rgba(16, 185, 129, 0.03)",
       lineWidth: 2,
     });
 
     const ddSeries = ddChart.addSeries(AreaSeries, {
-      lineColor: "#F43F5E",
-      topColor: "rgba(244, 63, 94, 0.02)",
-      bottomColor: "rgba(244, 63, 94, 0.30)",
+      lineColor: "#C81E46",
+      topColor: "rgba(225, 29, 72, 0.03)",
+      bottomColor: "rgba(225, 29, 72, 0.28)",
       lineWidth: 2,
     });
 
@@ -82,9 +84,7 @@ export function EquityDrawdownChart({
     const ddData: AreaData<Time>[] = [];
     for (const pt of equityCurve) {
       const sec = toUtcSeconds(pt.timestamp);
-      if (seen.has(sec)) {
-        continue;
-      }
+      if (seen.has(sec)) continue;
       seen.add(sec);
       eqData.push({ time: sec, value: pt.equity });
       ddData.push({ time: sec, value: -(pt.drawdown * 100) });
@@ -126,15 +126,15 @@ export function EquityDrawdownChart({
   }, [equityCurve]);
 
   return (
-    <div className="rounded border border-slate-800 bg-[#111827] p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-xs font-semibold text-slate-200">{title}</h3>
-        <span className="text-[11px] text-slate-400">
-          Synchronized Equity ($) & Drawdown (%)
+    <div className="cb-panel">
+      <div className="cb-panel-header">
+        <h3 className="cb-panel-title">{title}</h3>
+        <span className="cb-panel-meta">
+          Synchronized Portfolio Equity ($) &amp; Drawdown (%)
         </span>
       </div>
-      <div ref={eqRef} className="h-[220px] w-full" />
-      <div ref={ddRef} className="mt-1 h-[120px] w-full" />
+      <div ref={eqRef} style={{ height: 220, width: "100%" }} />
+      <div ref={ddRef} style={{ height: 120, width: "100%", marginTop: 6 }} />
     </div>
   );
 }

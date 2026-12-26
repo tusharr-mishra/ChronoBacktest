@@ -36,18 +36,19 @@ export function StrategyConfigSidebar({
   };
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto border-r border-slate-800 bg-[#0D131F] p-4">
-      <section className="space-y-2.5">
-        <h2 className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-          Data & Strategy
-        </h2>
+    <aside className="cb-sidebar">
+      <section className="cb-side-section">
+        <h2 className="cb-side-heading">Data &amp; Strategy</h2>
+        <p className="cb-side-hint">
+          Select historical OHLCV data and the trading logic evaluated inside C++20.
+        </p>
 
-        <label className="block space-y-1">
-          <span className="text-xs text-slate-400">Primary Dataset</span>
+        <label className="cb-field">
+          <span className="cb-field-label">Primary Dataset</span>
           <select
+            className="cb-select"
             value={config.dataset_id}
             onChange={(e) => update("dataset_id", e.target.value)}
-            className="w-full rounded border border-slate-700 bg-[#111827] px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
           >
             {datasets.map((d) => (
               <option key={d.id} value={d.id}>
@@ -57,12 +58,12 @@ export function StrategyConfigSidebar({
           </select>
         </label>
 
-        <label className="block space-y-1">
-          <span className="text-xs text-slate-400">Strategy</span>
+        <label className="cb-field">
+          <span className="cb-field-label">Strategy</span>
           <select
+            className="cb-select"
             value={config.strategy}
             onChange={(e) => update("strategy", e.target.value as StrategyName)}
-            className="w-full rounded border border-slate-700 bg-[#111827] px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
           >
             {STRATEGIES.map((s) => (
               <option key={s.value} value={s.value}>
@@ -73,12 +74,12 @@ export function StrategyConfigSidebar({
         </label>
 
         {config.strategy === "statistical_pairs" && (
-          <label className="block space-y-1">
-            <span className="text-xs text-slate-400">Pair Leg B</span>
+          <label className="cb-field">
+            <span className="cb-field-label">Pair Leg B</span>
             <select
+              className="cb-select"
               value={config.pair_dataset_id ?? ""}
               onChange={(e) => update("pair_dataset_id", e.target.value)}
-              className="w-full rounded border border-slate-700 bg-[#111827] px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
             >
               {datasets.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -90,13 +91,11 @@ export function StrategyConfigSidebar({
         )}
       </section>
 
-      <section className="space-y-2.5 border-t border-slate-800 pt-3">
-        <h2 className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-          Parameters
-        </h2>
+      <section className="cb-side-section">
+        <h2 className="cb-side-heading">Strategy Parameters</h2>
 
-        {config.strategy === "dual_ema_atr" && (
-          <div className="grid grid-cols-2 gap-2">
+        {config.strategy === "dual_ema_atr" ? (
+          <div className="cb-grid-2">
             <NumberField
               label="Fast EMA"
               value={config.fast_period}
@@ -127,10 +126,8 @@ export function StrategyConfigSidebar({
               onChange={(v) => update("atr_multiplier", v)}
             />
           </div>
-        )}
-
-        {config.strategy !== "dual_ema_atr" && (
-          <div className="grid grid-cols-2 gap-2">
+        ) : (
+          <div className="cb-grid-2">
             <NumberField
               label="Window"
               value={config.window}
@@ -180,11 +177,12 @@ export function StrategyConfigSidebar({
         )}
       </section>
 
-      <section className="space-y-2.5 border-t border-slate-800 pt-3">
-        <h2 className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-          Execution Friction
-        </h2>
-        <div className="grid grid-cols-2 gap-2">
+      <section className="cb-side-section">
+        <h2 className="cb-side-heading">Execution Friction</h2>
+        <p className="cb-side-hint">
+          Applies next-bar slippage, square-root market impact, and commissions.
+        </p>
+        <div className="cb-grid-2">
           <NumberField
             label="Capital ($)"
             value={config.initial_capital}
@@ -216,11 +214,9 @@ export function StrategyConfigSidebar({
         </div>
       </section>
 
-      <section className="space-y-2.5 border-t border-slate-800 pt-3">
-        <h2 className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-          Risk Controls
-        </h2>
-        <div className="grid grid-cols-2 gap-2">
+      <section className="cb-side-section">
+        <h2 className="cb-side-heading">Risk Controls</h2>
+        <div className="cb-grid-2">
           <NumberField
             label="Max Leverage"
             value={config.max_leverage}
@@ -238,29 +234,24 @@ export function StrategyConfigSidebar({
             onChange={(v) => update("max_drawdown_limit", v)}
           />
         </div>
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+        <label className="cb-checkbox-row">
           <input
             type="checkbox"
             checked={config.allow_shorting}
             onChange={(e) => update("allow_shorting", e.target.checked)}
-            className="h-3.5 w-3.5 rounded border-slate-700 bg-[#111827] accent-emerald-500"
           />
           <span>Allow Short Selling</span>
         </label>
       </section>
 
-      <div className="mt-auto space-y-2 border-t border-slate-800 pt-4">
+      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         <button
           type="button"
           disabled={loading}
           onClick={onRunBacktest}
-          className="flex w-full items-center justify-center gap-2 rounded bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+          className="cb-btn-primary"
         >
-          {loading ? (
-            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Play className="h-3.5 w-3.5" />
-          )}
+          {loading ? <RefreshCw size={16} className="cb-spin" /> : <Play size={16} />}
           <span>{loading ? "Simulating..." : "Run Backtest"}</span>
         </button>
 
@@ -268,12 +259,12 @@ export function StrategyConfigSidebar({
           type="button"
           disabled={wfLoading || config.strategy === "statistical_pairs"}
           onClick={onRunWalkForward}
-          className="flex w-full items-center justify-center gap-2 rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/20 disabled:opacity-40"
+          className="cb-btn-secondary"
         >
           {wfLoading ? (
-            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            <RefreshCw size={16} className="cb-spin" />
           ) : (
-            <GitCompare className="h-3.5 w-3.5" />
+            <GitCompare size={16} />
           )}
           <span>{wfLoading ? "Optimizing..." : "Run Walk-Forward"}</span>
         </button>
@@ -300,9 +291,10 @@ function NumberField({
   onChange,
 }: NumberFieldProps) {
   return (
-    <label className="block space-y-1">
-      <span className="text-[11px] text-slate-400">{label}</span>
+    <label className="cb-field">
+      <span className="cb-field-label">{label}</span>
       <input
+        className="cb-input tabular-nums"
         type="number"
         value={value}
         min={min}
@@ -314,7 +306,6 @@ function NumberField({
             onChange(parsed);
           }
         }}
-        className="w-full rounded border border-slate-700 bg-[#111827] px-2 py-1 text-xs text-slate-100 tabular-nums focus:border-cyan-500 focus:outline-none"
       />
     </label>
   );

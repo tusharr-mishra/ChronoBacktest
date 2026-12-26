@@ -67,104 +67,91 @@ export function TradeBlotter({ trades }: TradeBlotterProps) {
   };
 
   return (
-    <div className="rounded border border-slate-800 bg-[#111827]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2.5">
+    <div className="cb-panel">
+      <div className="cb-toolbar">
         <input
           type="text"
+          className="cb-input"
+          style={{ maxWidth: 280 }}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
             setPage(0);
           }}
-          placeholder="Filter by side or YYYY-MM-DD..."
-          className="w-64 rounded border border-slate-700 bg-[#0D131F] px-2.5 py-1 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+          placeholder="Filter by BUY/SELL or YYYY-MM-DD..."
         />
-        <button
-          type="button"
-          onClick={exportCsv}
-          className="flex items-center gap-1.5 rounded border border-slate-700 bg-[#0D131F] px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
-        >
-          <Download className="h-3.5 w-3.5" />
+        <button type="button" onClick={exportCsv} className="cb-btn-outline">
+          <Download size={14} />
           <span>Export CSV</span>
         </button>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-800 bg-[#0D131F] text-[11px] text-slate-400">
+      <div className="cb-table-wrap">
+        <table className="cb-table">
+          <thead>
             <tr>
-              <th className="px-3 py-2">Side</th>
-              <th className="px-3 py-2">Entry Date</th>
-              <th
-                className="cursor-pointer px-3 py-2 hover:text-slate-200"
-                onClick={() => handleSort("exit_time")}
-              >
+              <th>Side</th>
+              <th>Entry Date</th>
+              <th style={{ cursor: "pointer" }} onClick={() => handleSort("exit_time")}>
                 Exit Date {sortKey === "exit_time" ? (desc ? "↓" : "↑") : ""}
               </th>
-              <th className="px-3 py-2 text-right">Entry $</th>
-              <th className="px-3 py-2 text-right">Exit $</th>
+              <th className="right">Entry Price</th>
+              <th className="right">Exit Price</th>
               <th
-                className="cursor-pointer px-3 py-2 text-right hover:text-slate-200"
+                className="right"
+                style={{ cursor: "pointer" }}
                 onClick={() => handleSort("quantity")}
               >
                 Qty {sortKey === "quantity" ? (desc ? "↓" : "↑") : ""}
               </th>
               <th
-                className="cursor-pointer px-3 py-2 text-right hover:text-slate-200"
+                className="right"
+                style={{ cursor: "pointer" }}
                 onClick={() => handleSort("pnl")}
               >
                 Net PnL {sortKey === "pnl" ? (desc ? "↓" : "↑") : ""}
               </th>
               <th
-                className="cursor-pointer px-3 py-2 text-right hover:text-slate-200"
+                className="right"
+                style={{ cursor: "pointer" }}
                 onClick={() => handleSort("fees")}
               >
                 Fees {sortKey === "fees" ? (desc ? "↓" : "↑") : ""}
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70 tabular-nums">
+          <tbody className="tabular-nums">
             {slice.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-slate-500">
+                <td colSpan={8} style={{ textAlign: "center", padding: 32, color: "#64708f" }}>
                   No trades match the current filter.
                 </td>
               </tr>
             ) : (
               slice.map((t, idx) => (
-                <tr key={`${t.exit_time}-${idx}`} className="hover:bg-slate-800/30">
-                  <td className="px-3 py-2">
+                <tr key={`${t.exit_time}-${idx}`}>
+                  <td>
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                        t.side === "BUY"
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-rose-500/15 text-rose-300"
+                      className={`cb-side-badge ${
+                        t.side === "BUY" ? "cb-side-buy" : "cb-side-sell"
                       }`}
                     >
                       {t.side}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-slate-400">{fmtDate(t.entry_time)}</td>
-                  <td className="px-3 py-2 text-slate-300">{fmtDate(t.exit_time)}</td>
-                  <td className="px-3 py-2 text-right text-slate-200">
-                    {t.entry_price.toFixed(2)}
-                  </td>
-                  <td className="px-3 py-2 text-right text-slate-200">
-                    {t.exit_price.toFixed(2)}
-                  </td>
-                  <td className="px-3 py-2 text-right text-slate-300">
-                    {t.quantity.toFixed(2)}
-                  </td>
+                  <td>{fmtDate(t.entry_time)}</td>
+                  <td>{fmtDate(t.exit_time)}</td>
+                  <td className="right">${t.entry_price.toFixed(2)}</td>
+                  <td className="right">${t.exit_price.toFixed(2)}</td>
+                  <td className="right">{t.quantity.toFixed(2)}</td>
                   <td
-                    className={`px-3 py-2 text-right font-medium ${
-                      t.pnl >= 0 ? "text-emerald-400" : "text-rose-400"
-                    }`}
+                    className={`right ${t.pnl >= 0 ? "cb-text-profit" : "cb-text-loss"}`}
                   >
-                    {t.pnl >= 0 ? "+" : ""}${t.pnl.toFixed(2)}
+                    <strong>
+                      {t.pnl >= 0 ? "+" : ""}${t.pnl.toFixed(2)}
+                    </strong>
                   </td>
-                  <td className="px-3 py-2 text-right text-slate-400">
-                    ${t.fees.toFixed(2)}
-                  </td>
+                  <td className="right">${t.fees.toFixed(2)}</td>
                 </tr>
               ))
             )}
@@ -172,27 +159,27 @@ export function TradeBlotter({ trades }: TradeBlotterProps) {
         </table>
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-800 px-3 py-2 text-[11px] text-slate-400">
+      <div className="cb-pagination">
         <span>
-          Showing {slice.length} of {filtered.length} trades
+          Showing {slice.length} of {filtered.length} closed trades
         </span>
-        <div className="flex items-center gap-2">
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <button
             type="button"
+            className="cb-btn-outline"
             disabled={safePage === 0}
             onClick={() => setPage((p) => Math.max(0, p - 1))}
-            className="rounded border border-slate-700 px-2 py-0.5 hover:bg-slate-800 disabled:opacity-40"
           >
             Prev
           </button>
           <span className="tabular-nums">
-            {safePage + 1} / {totalPages}
+            Page {safePage + 1} of {totalPages}
           </span>
           <button
             type="button"
+            className="cb-btn-outline"
             disabled={safePage >= totalPages - 1}
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-            className="rounded border border-slate-700 px-2 py-0.5 hover:bg-slate-800 disabled:opacity-40"
           >
             Next
           </button>

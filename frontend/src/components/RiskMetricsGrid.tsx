@@ -10,24 +10,17 @@ function pct(v: number): string {
 }
 
 function riskBadgeClass(risk: OverfitRisk): string {
-  if (risk === "LOW") {
-    return "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
-  }
-  if (risk === "MODERATE") {
-    return "border-amber-500/40 bg-amber-500/15 text-amber-300";
-  }
-  return "border-rose-500/40 bg-rose-500/15 text-rose-300";
+  if (risk === "LOW") return "cb-risk-badge cb-risk-low";
+  if (risk === "MODERATE") return "cb-risk-badge cb-risk-moderate";
+  return "cb-risk-badge cb-risk-high";
 }
 
 export function RiskMetricsGrid({ backtest, loading }: RiskMetricsGridProps) {
   if (loading && !backtest) {
     return (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="cb-kpi-grid">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-20 animate-pulse rounded border border-slate-800 bg-[#111827]"
-          />
+          <div key={i} className="cb-skeleton" />
         ))}
       </div>
     );
@@ -41,65 +34,75 @@ export function RiskMetricsGrid({ backtest, loading }: RiskMetricsGridProps) {
   const retPositive = metrics.total_return >= 0;
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <MetricCard
-        label="Total Return / CAGR"
-        value={pct(metrics.total_return)}
-        sub={`CAGR ${pct(metrics.cagr)}`}
-        accent={retPositive ? "emerald" : "rose"}
-      />
+    <div className="cb-kpi-grid">
+      <div className="cb-kpi-card cb-kpi-card-hero">
+        <div className="cb-kpi-label">Total Return / CAGR</div>
+        <div
+          className={`cb-kpi-value tabular-nums ${
+            retPositive ? "" : "cb-text-loss"
+          }`}
+          style={{ color: retPositive ? "#9ECCFA" : "#FDA4AF" }}
+        >
+          {pct(metrics.total_return)}
+        </div>
+        <div className="cb-kpi-sub tabular-nums">
+          Annualized CAGR {pct(metrics.cagr)}
+        </div>
+      </div>
+
       <MetricCard
         label="Annualized Sharpe"
         value={metrics.sharpe.toFixed(2)}
-        sub={`VaR(95%) ${pct(metrics.var_95)}`}
-        accent={metrics.sharpe >= 1 ? "emerald" : "default"}
+        sub={`VaR (95% / bar) ${pct(metrics.var_95)}`}
+        tone={metrics.sharpe >= 1 ? "profit" : "default"}
       />
-      <div className="rounded border border-slate-800 bg-[#111827] p-3">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium text-slate-400">
-            Deflated Sharpe (DSR)
-          </span>
-          <span
-            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${riskBadgeClass(
-              dsr.overfit_risk,
-            )}`}
-          >
+
+      <div className="cb-kpi-card">
+        <div className="cb-kpi-top">
+          <span className="cb-kpi-label">Deflated Sharpe (DSR)</span>
+          <span className={riskBadgeClass(dsr.overfit_risk)}>
             {dsr.overfit_risk}
           </span>
         </div>
-        <div className="mt-1.5 text-lg font-semibold text-slate-100 tabular-nums">
-          {dsr.dsr.toFixed(3)}
-        </div>
-        <div className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
-          Skew {dsr.skewness.toFixed(2)} · Kurt {dsr.excess_kurtosis.toFixed(2)}
+        <div className="cb-kpi-value tabular-nums">{dsr.dsr.toFixed(3)}</div>
+        <div className="cb-kpi-sub tabular-nums">
+          Skew {dsr.skewness.toFixed(2)} · Kurtosis {dsr.excess_kurtosis.toFixed(2)}
         </div>
       </div>
+
       <MetricCard
         label="Sortino Ratio"
         value={metrics.sortino.toFixed(2)}
-        sub={`Turnover ${metrics.turnover.toFixed(2)}x`}
+        sub={`Portfolio Turnover ${metrics.turnover.toFixed(2)}×`}
       />
+
       <MetricCard
         label="Max Drawdown"
         value={`-${pct(metrics.max_drawdown)}`}
-        sub={`Final $${metrics.final_equity.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
-        accent="rose"
+        sub={`Final Equity $${metrics.final_equity.toLocaleString(undefined, {
+          maximumFractionDigits: 0,
+        })}`}
+        tone="loss"
       />
+
       <MetricCard
         label="Calmar Ratio"
         value={metrics.calmar.toFixed(2)}
-        sub={`Trades ${metrics.total_trades}`}
+        sub={`${metrics.total_trades} closed round-trip trades`}
       />
+
       <MetricCard
-        label="Win Rate / PF"
+        label="Win Rate / Profit Factor"
         value={pct(metrics.win_rate)}
-        sub={`PF ${metrics.profit_factor >= 1e8 ? "∞" : metrics.profit_factor.toFixed(2)}`}
+        sub={`Profit Factor ${
+          metrics.profit_factor >= 1e8 ? "∞" : metrics.profit_factor.toFixed(2)
+        }`}
       />
+
       <MetricCard
         label="C++20 Exec Time"
         value={`${engine_execution_ms.toFixed(2)} ms`}
         sub={`${bar_count.toLocaleString()} bars · ${metrics.total_fills} fills`}
-        accent="cyan"
       />
     </div>
   );
@@ -109,26 +112,21 @@ interface MetricCardProps {
   label: string;
   value: string;
   sub: string;
-  accent?: "default" | "emerald" | "rose" | "cyan";
+  tone?: "default" | "profit" | "loss";
 }
 
-function MetricCard({ label, value, sub, accent = "default" }: MetricCardProps) {
-  const color =
-    accent === "emerald"
-      ? "text-emerald-400"
-      : accent === "rose"
-        ? "text-rose-400"
-        : accent === "cyan"
-          ? "text-cyan-400"
-          : "text-slate-100";
-
+function MetricCard({ label, value, sub, tone = "default" }: MetricCardProps) {
+  const toneClass =
+    tone === "profit"
+      ? "cb-text-profit"
+      : tone === "loss"
+        ? "cb-text-loss"
+        : "";
   return (
-    <div className="rounded border border-slate-800 bg-[#111827] p-3">
-      <div className="text-[11px] font-medium text-slate-400">{label}</div>
-      <div className={`mt-1.5 text-lg font-semibold tabular-nums ${color}`}>
-        {value}
-      </div>
-      <div className="mt-0.5 text-[11px] text-slate-400 tabular-nums">{sub}</div>
+    <div className="cb-kpi-card">
+      <div className="cb-kpi-label">{label}</div>
+      <div className={`cb-kpi-value tabular-nums ${toneClass}`}>{value}</div>
+      <div className="cb-kpi-sub tabular-nums">{sub}</div>
     </div>
   );
 }

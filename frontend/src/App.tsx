@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { BackendPipelineCard } from "./components/BackendPipelineCard";
 import { CandlestickChart } from "./components/CandlestickChart";
 import { EquityDrawdownChart } from "./components/EquityDrawdownChart";
 import { HeaderBar } from "./components/HeaderBar";
@@ -16,7 +17,7 @@ type TabId = "overview" | "walk-forward" | "monte-carlo" | "blotter";
 const TABS: { id: TabId; label: string }[] = [
   { id: "overview", label: "Overview & Charts" },
   { id: "walk-forward", label: "Walk-Forward Analysis" },
-  { id: "monte-carlo", label: "Monte Carlo" },
+  { id: "monte-carlo", label: "Monte Carlo Simulation" },
   { id: "blotter", label: "Trade Blotter" },
 ];
 
@@ -26,7 +27,7 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#0B0F17] text-slate-100">
+    <div className="cb-app">
       <HeaderBar
         health={wb.health}
         backtest={wb.backtest}
@@ -34,7 +35,7 @@ export default function App() {
         onToggleHistory={() => setHistoryOpen(true)}
       />
 
-      <div className="flex min-h-0 flex-1">
+      <div className="cb-body">
         <StrategyConfigSidebar
           datasets={wb.datasets}
           config={wb.config}
@@ -51,70 +52,66 @@ export default function App() {
           }}
         />
 
-        <main className="flex-1 overflow-y-auto p-4">
+        <main className="cb-main">
           {wb.error && (
-            <div className="mb-4 flex items-center justify-between rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <div className="cb-error-banner">
               <span>{wb.error}</span>
               <button
                 type="button"
                 onClick={() => wb.setError(null)}
-                className="text-rose-300 hover:text-white"
+                className="cb-btn-danger"
               >
                 Dismiss
               </button>
             </div>
           )}
 
+          <BackendPipelineCard backtest={wb.backtest} />
+
           <RiskMetricsGrid backtest={wb.backtest} loading={wb.loading} />
 
-          <div className="mt-4 flex gap-1 border-b border-slate-800">
+          <nav className="cb-tabs" aria-label="Workbench views">
             {TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`border-b-2 px-3 py-2 text-xs font-medium transition ${
-                  activeTab === tab.id
-                    ? "border-emerald-500 text-emerald-300"
-                    : "border-transparent text-slate-400 hover:text-slate-200"
-                }`}
+                className={`cb-tab ${activeTab === tab.id ? "cb-tab-active" : ""}`}
               >
                 {tab.label}
               </button>
             ))}
-          </div>
+          </nav>
 
-          <div className="mt-4 space-y-4">
-            {activeTab === "overview" && wb.backtest && (
-              <>
-                <CandlestickChart
-                  bars={wb.bars}
-                  trades={wb.backtest.trades}
-                  symbolLabel={wb.config.dataset_id}
-                />
-                <EquityDrawdownChart equityCurve={wb.backtest.equity_curve} />
-              </>
-            )}
-
-            {activeTab === "walk-forward" && (
-              <WalkForwardPanel
-                result={wb.walkForward}
-                loading={wb.wfLoading}
-                onRun={() => void wb.runWalkForward()}
+          {activeTab === "overview" && wb.backtest && (
+            <div className="cb-stack">
+              <CandlestickChart
+                bars={wb.bars}
+                trades={wb.backtest.trades}
+                symbolLabel={wb.config.dataset_id}
               />
-            )}
+              <EquityDrawdownChart equityCurve={wb.backtest.equity_curve} />
+            </div>
+          )}
 
-            {activeTab === "monte-carlo" && wb.backtest && (
-              <MonteCarloModal
-                monteCarlo={wb.backtest.monte_carlo}
-                var95={wb.backtest.metrics.var_95}
-              />
-            )}
+          {activeTab === "walk-forward" && (
+            <WalkForwardPanel
+              result={wb.walkForward}
+              loading={wb.wfLoading}
+              onRun={() => void wb.runWalkForward()}
+            />
+          )}
 
-            {activeTab === "blotter" && wb.backtest && (
-              <TradeBlotter trades={wb.backtest.trades} />
-            )}
-          </div>
+          {activeTab === "monte-carlo" && wb.backtest && (
+            <MonteCarloModal
+              monteCarlo={wb.backtest.monte_carlo}
+              var95={wb.backtest.metrics.var_95}
+            />
+          )}
+
+          {activeTab === "blotter" && wb.backtest && (
+            <TradeBlotter trades={wb.backtest.trades} />
+          )}
         </main>
       </div>
 

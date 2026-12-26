@@ -27,125 +27,115 @@ export function MonteCarloModal({ monteCarlo, var95 }: MonteCarloModalProps) {
   }));
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <TailCard
-          label="Simulations"
-          value={monteCarlo.n_simulations.toLocaleString()}
-        />
-        <TailCard
-          label="Prob. DD > 20%"
-          value={`${(monteCarlo.prob_dd_gt_20 * 100).toFixed(1)}%`}
-          accent={monteCarlo.prob_dd_gt_20 > 0.25 ? "rose" : "emerald"}
-        />
-        <TailCard
-          label="VaR (95% / bar)"
-          value={`${(var95 * 100).toFixed(2)}%`}
-          accent="amber"
-        />
-        <TailCard
-          label="Terminal 95% CI"
-          value={`$${Math.round(monteCarlo.terminal_equity_ci_95[0]).toLocaleString()} – $${Math.round(monteCarlo.terminal_equity_ci_95[1]).toLocaleString()}`}
-        />
+    <div className="cb-stack">
+      <div className="cb-kpi-grid">
+        <div className="cb-kpi-card">
+          <div className="cb-kpi-label">Bootstrap Simulations</div>
+          <div className="cb-kpi-value tabular-nums">
+            {monteCarlo.n_simulations.toLocaleString()}
+          </div>
+          <div className="cb-kpi-sub">Vectorized NumPy trade resamples</div>
+        </div>
+        <div className="cb-kpi-card">
+          <div className="cb-kpi-label">Prob. Drawdown &gt; 20%</div>
+          <div
+            className={`cb-kpi-value tabular-nums ${
+              monteCarlo.prob_dd_gt_20 > 0.25 ? "cb-text-loss" : "cb-text-profit"
+            }`}
+          >
+            {(monteCarlo.prob_dd_gt_20 * 100).toFixed(1)}%
+          </div>
+          <div className="cb-kpi-sub">Share of paths breaching 20% drawdown</div>
+        </div>
+        <div className="cb-kpi-card">
+          <div className="cb-kpi-label">VaR (95% / bar)</div>
+          <div className="cb-kpi-value tabular-nums cb-text-warn">
+            {(var95 * 100).toFixed(2)}%
+          </div>
+          <div className="cb-kpi-sub">Historical 5th-percentile bar loss</div>
+        </div>
+        <div className="cb-kpi-card">
+          <div className="cb-kpi-label">Terminal 95% CI</div>
+          <div className="cb-kpi-value tabular-nums" style={{ fontSize: 18 }}>
+            ${Math.round(monteCarlo.terminal_equity_ci_95[0]).toLocaleString()} – $
+            {Math.round(monteCarlo.terminal_equity_ci_95[1]).toLocaleString()}
+          </div>
+          <div className="cb-kpi-sub tabular-nums">
+            Max DD CI: {(monteCarlo.max_drawdown_ci_95[0] * 100).toFixed(1)}% –{" "}
+            {(monteCarlo.max_drawdown_ci_95[1] * 100).toFixed(1)}%
+          </div>
+        </div>
       </div>
 
-      <div className="rounded border border-slate-800 bg-[#111827] p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-slate-200">
+      <div className="cb-panel">
+        <div className="cb-panel-header">
+          <h3 className="cb-panel-title">
             Bootstrap Equity Confidence Fan (5th / 25th / 50th / 75th / 95th Percentiles)
           </h3>
-          <span className="text-[11px] text-slate-400 tabular-nums">
-            Max DD 95% CI: {(monteCarlo.max_drawdown_ci_95[0] * 100).toFixed(1)}% –{" "}
-            {(monteCarlo.max_drawdown_ci_95[1] * 100).toFixed(1)}%
+          <span className="cb-panel-meta">
+            Reshuffles realized trade order to stress-test sequence risk
           </span>
         </div>
 
-        <div className="h-[340px] w-full">
+        <div style={{ height: 340, width: "100%" }}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data}>
-              <CartesianGrid stroke="#1F2937" strokeDasharray="3 3" />
-              <XAxis dataKey="step" stroke="#94A3B8" fontSize={11} />
+              <CartesianGrid stroke="#E6D8C7" strokeDasharray="3 3" />
+              <XAxis dataKey="step" stroke="#0B1957" fontSize={12} />
               <YAxis
-                stroke="#94A3B8"
-                fontSize={11}
+                stroke="#0B1957"
+                fontSize={12}
                 tickFormatter={(v: number) => `$${(v / 1000).toFixed(0)}k`}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#0D131F",
-                  border: "1px solid #334155",
-                  fontSize: "12px",
+                  backgroundColor: "#FDFBF7",
+                  border: "1px solid #0B1957",
+                  color: "#0B1957",
+                  fontFamily: '"Times New Roman", Times, serif',
                 }}
               />
               <Area
                 type="monotone"
                 dataKey="p95"
-                stroke="#22D3EE"
-                fill="rgba(34,211,238,0.08)"
-                name="95th Pct"
+                stroke="#0284C7"
+                fill="rgba(14,165,233,0.14)"
+                name="95th Percentile"
               />
               <Area
                 type="monotone"
                 dataKey="p75"
-                stroke="#10B981"
-                fill="rgba(16,185,129,0.12)"
-                name="75th Pct"
+                stroke="#0D8A5E"
+                fill="rgba(16,185,129,0.16)"
+                name="75th Percentile"
               />
               <Line
                 type="monotone"
                 dataKey="p50"
-                stroke="#E2E8F0"
-                strokeWidth={2}
+                stroke="#0B1957"
+                strokeWidth={2.5}
                 dot={false}
                 name="Median (50th)"
               />
               <Line
                 type="monotone"
                 dataKey="p25"
-                stroke="#F59E0B"
-                strokeWidth={1.5}
+                stroke="#D97706"
+                strokeWidth={1.75}
                 dot={false}
-                name="25th Pct"
+                name="25th Percentile"
               />
               <Line
                 type="monotone"
                 dataKey="p05"
-                stroke="#F43F5E"
-                strokeWidth={1.5}
+                stroke="#C81E46"
+                strokeWidth={1.75}
                 dot={false}
-                name="5th Pct"
+                name="5th Percentile"
               />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function TailCard({
-  label,
-  value,
-  accent = "default",
-}: {
-  label: string;
-  value: string;
-  accent?: "default" | "emerald" | "rose" | "amber";
-}) {
-  const color =
-    accent === "emerald"
-      ? "text-emerald-400"
-      : accent === "rose"
-        ? "text-rose-400"
-        : accent === "amber"
-          ? "text-amber-300"
-          : "text-slate-100";
-
-  return (
-    <div className="rounded border border-slate-800 bg-[#111827] p-3">
-      <div className="text-[11px] text-slate-400">{label}</div>
-      <div className={`mt-1 text-sm font-semibold tabular-nums ${color}`}>
-        {value}
       </div>
     </div>
   );

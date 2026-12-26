@@ -39,29 +39,30 @@ export function CandlestickChart({
 
     const chart = createChart(container, {
       layout: {
-        background: { type: ColorType.Solid, color: "#111827" },
-        textColor: "#94A3B8",
+        background: { type: ColorType.Solid, color: "#FFFFFF" },
+        textColor: "#0B1957",
+        fontFamily: '"Times New Roman", Times, Georgia, serif',
       },
       grid: {
-        vertLines: { color: "#1F2937" },
-        horzLines: { color: "#1F2937" },
+        vertLines: { color: "#E6D8C7" },
+        horzLines: { color: "#E6D8C7" },
       },
       crosshair: {
-        vertLine: { color: "#475569" },
-        horzLine: { color: "#475569" },
+        vertLine: { color: "#0B1957" },
+        horzLine: { color: "#0B1957" },
       },
-      rightPriceScale: { borderColor: "#1F2937" },
-      timeScale: { borderColor: "#1F2937", timeVisible: true },
+      rightPriceScale: { borderColor: "#D4C0A8" },
+      timeScale: { borderColor: "#D4C0A8", timeVisible: true },
       width: container.clientWidth,
       height: 360,
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
       upColor: "#10B981",
-      downColor: "#F43F5E",
+      downColor: "#E11D48",
       borderVisible: false,
-      wickUpColor: "#10B981",
-      wickDownColor: "#F43F5E",
+      wickUpColor: "#0D8A5E",
+      wickDownColor: "#C81E46",
     });
 
     const volumeSeries = chart.addSeries(HistogramSeries, {
@@ -72,16 +73,13 @@ export function CandlestickChart({
       scaleMargins: { top: 0.8, bottom: 0 },
     });
 
-    // Enforce strictly ascending unique UTCTimestamp seconds for lightweight-charts v5.
     const seen = new Set<number>();
     const candles: CandlestickData<Time>[] = [];
     const volumes: HistogramData<Time>[] = [];
 
     for (const bar of bars) {
       const sec = toUtcSeconds(bar.timestamp);
-      if (seen.has(sec)) {
-        continue;
-      }
+      if (seen.has(sec)) continue;
       seen.add(sec);
       candles.push({
         time: sec,
@@ -93,7 +91,10 @@ export function CandlestickChart({
       volumes.push({
         time: sec,
         value: bar.volume,
-        color: bar.close >= bar.open ? "rgba(16,185,129,0.28)" : "rgba(244,63,94,0.28)",
+        color:
+          bar.close >= bar.open
+            ? "rgba(16, 185, 129, 0.30)"
+            : "rgba(225, 29, 72, 0.28)",
       });
     }
 
@@ -107,7 +108,7 @@ export function CandlestickChart({
         markers.push({
           time: entrySec,
           position: t.side === "BUY" ? "belowBar" : "aboveBar",
-          color: t.side === "BUY" ? "#10B981" : "#F43F5E",
+          color: t.side === "BUY" ? "#0D8A5E" : "#C81E46",
           shape: t.side === "BUY" ? "arrowUp" : "arrowDown",
           text: t.side === "BUY" ? "L" : "S",
         });
@@ -117,7 +118,7 @@ export function CandlestickChart({
         markers.push({
           time: exitSec,
           position: t.side === "BUY" ? "aboveBar" : "belowBar",
-          color: t.pnl >= 0 ? "#22D3EE" : "#F59E0B",
+          color: t.pnl >= 0 ? "#0B1957" : "#D97706",
           shape: "circle",
           text: t.pnl >= 0 ? "+" : "-",
         });
@@ -143,16 +144,16 @@ export function CandlestickChart({
   }, [bars, trades]);
 
   return (
-    <div className="rounded border border-slate-800 bg-[#111827] p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-xs font-semibold text-slate-200">
-          {symbolLabel} Price Action & Trade Markers
+    <div className="cb-panel">
+      <div className="cb-panel-header">
+        <h3 className="cb-panel-title">
+          {symbolLabel} Price Action &amp; Trade Execution Markers
         </h3>
-        <span className="text-[11px] text-slate-400 tabular-nums">
-          {bars.length.toLocaleString()} bars · {trades.length} round-trips
+        <span className="cb-panel-meta tabular-nums">
+          {bars.length.toLocaleString()} bars · {trades.length} round-trip trades
         </span>
       </div>
-      <div ref={containerRef} className="h-[360px] w-full" />
+      <div ref={containerRef} style={{ height: 360, width: "100%" }} />
     </div>
   );
 }
