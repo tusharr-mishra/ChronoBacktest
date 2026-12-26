@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 import zipfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -14,7 +15,20 @@ import pandas as pd
 from numpy.typing import NDArray
 
 REQUIRED_COLUMNS = ("timestamp", "open", "high", "low", "close", "volume")
-REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _resolve_repo_root() -> Path:
+    env_root = os.environ.get("CHRONO_REPO_ROOT")
+    if env_root:
+        return Path(env_root).resolve()
+    # Check source-tree location (editable install) and cwd (non-editable wheel on Render).
+    for candidate in (Path(__file__).resolve().parents[2], Path.cwd().resolve()):
+        if (candidate / "data" / "samples").is_dir() or (candidate / "frontend" / "dist").is_dir():
+            return candidate
+    return Path.cwd().resolve()
+
+
+REPO_ROOT = _resolve_repo_root()
 DATA_DIR = REPO_ROOT / "data"
 SAMPLES_DIR = DATA_DIR / "samples"
 
