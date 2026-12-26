@@ -25,6 +25,7 @@ from chrono_backtest.api.schemas import (
     DSRDTO,
     BacktestRequest,
     BacktestResponse,
+    BarDTO,
     DatasetResponse,
     EquityPointDTO,
     FetchDatasetRequest,
@@ -150,6 +151,32 @@ def get_datasets() -> list[DatasetResponse]:
             is_sample=d.is_sample,
         )
         for d in datasets
+    ]
+
+
+@router.get("/datasets/{dataset_id}/bars", response_model=list[BarDTO])
+def get_dataset_bars(dataset_id: str, max_points: int = 2000) -> list[BarDTO]:
+    try:
+        path = resolve_dataset_path(dataset_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    arrays = load_ohlcv_csv(path)
+    indices = lttb_downsample_indices(
+        arrays.timestamps,
+        arrays.close,
+        max(50, min(int(max_points), 10_000)),
+    )
+    return [
+        BarDTO(
+            timestamp=int(arrays.timestamps[i]),
+            open=float(arrays.open[i]),
+            high=float(arrays.high[i]),
+            low=float(arrays.low[i]),
+            close=float(arrays.close[i]),
+            volume=float(arrays.volume[i]),
+        )
+        for i in indices
     ]
 
 

@@ -37,6 +37,15 @@ class DatasetResponse(BaseModel):
     is_sample: bool
 
 
+class BarDTO(BaseModel):
+    timestamp: int
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: float
+
+
 class FetchDatasetRequest(BaseModel):
     model_config = ConfigDict(strict=True)
 
