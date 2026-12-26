@@ -1,4 +1,4 @@
-"""SQLite WAL persistence for backtest and walk-forward run history."""
+"""SQLite WAL persistence for users and per-user backtest run history."""
 
 from __future__ import annotations
 
@@ -33,8 +33,20 @@ class RunStorage:
         with self._connect() as conn:
             conn.execute(
                 """
+                CREATE TABLE IF NOT EXISTS users (
+                    user_id TEXT PRIMARY KEY,
+                    email TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    role TEXT NOT NULL DEFAULT 'user',
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
                 CREATE TABLE IF NOT EXISTS runs (
                     run_id TEXT PRIMARY KEY,
+                    user_id TEXT,
                     run_type TEXT NOT NULL,
                     dataset_id TEXT NOT NULL,
                     strategy TEXT NOT NULL,
@@ -46,9 +58,46 @@ class RunStorage:
                 )
                 """
             )
+            # Safe migration for existing Part 2 SQLite databases without user_id.
+            cols = {row["name"] for row in conn.execute("PRAGMA table_info(runs)").fetchall()}
+            if "user_id" not in cols:
+                conn.execute("ALTER TABLE runs ADD COLUMN user_id TEXT")
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_runs_created_at ON runs(created_at DESC)"
             )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_runs_user_id ON runs(user_id)")
+
+    def create_user(self, email: str, password_hash: str, role: str = "user") -> dict[str, str]:
+        user_id = uuid4().hex[:12]
+        created_at = datetime.now(tz=UTC).isoformat()
+        normalized_email = email.strip().lower()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO users (user_id, email, password_hash, role, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (user_id, normalized_email, password_hash, role, created_at),
+            )
+        return {
+            "user_id": user_id,
+            "email": normalized_email,
+            "role": role,
+            "created_at": created_at,
+        }
+
+    def get_user_by_email(self, email: str) -> dict[str, Any] | None:
+        normalized_email = email.strip().lower()
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT user_id, email, password_hash, role, created_at
+                FROM users
+                WHERE email = ?
+                """,
+                (normalized_email,),
+            ).fetchone()
+        return dict(row) if row is not None else None
 
     def save_run(
         self,
@@ -59,6 +108,7 @@ class RunStorage:
         config: dict[str, Any],
         metrics: dict[str, Any],
         payload: dict[str, Any],
+        user_id: str | None = None,
     ) -> tuple[str, str]:
         run_id = uuid4().hex[:12]
         created_at = datetime.now(tz=UTC).isoformat()
@@ -66,13 +116,14 @@ class RunStorage:
             conn.execute(
                 """
                 INSERT INTO runs (
-                    run_id, run_type, dataset_id, strategy,
+                    run_id, user_id, run_type, dataset_id, strategy,
                     engine_execution_ms, created_at,
                     config_json, metrics_json, payload_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     run_id,
+                    user_id,
                     run_type,
                     dataset_id,
                     strategy,
@@ -85,7 +136,7 @@ class RunStorage:
             )
         return run_id, created_at
 
-    def list_runs(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_runs(self, user_id: str, limit: int = 50) -> list[dict[str, Any]]:
         safe_limit = max(1, min(int(limit), 500))
         with self._connect() as conn:
             rows = conn.execute(
@@ -93,10 +144,11 @@ class RunStorage:
                 SELECT run_id, run_type, dataset_id, strategy,
                        engine_execution_ms, created_at, metrics_json
                 FROM runs
+                WHERE user_id = ?
                 ORDER BY created_at DESC
                 LIMIT ?
                 """,
-                (safe_limit,),
+                (user_id, safe_limit),
             ).fetchall()
 
         return [
@@ -112,7 +164,7 @@ class RunStorage:
             for row in rows
         ]
 
-    def get_run(self, run_id: str) -> dict[str, Any] | None:
+    def get_run(self, run_id: str, user_id: str) -> dict[str, Any] | None:
         with self._connect() as conn:
             row = conn.execute(
                 """
@@ -120,9 +172,9 @@ class RunStorage:
                        engine_execution_ms, created_at,
                        config_json, metrics_json, payload_json
                 FROM runs
-                WHERE run_id = ?
+                WHERE run_id = ? AND user_id = ?
                 """,
-                (run_id,),
+                (run_id, user_id),
             ).fetchone()
         if row is None:
             return None
@@ -138,7 +190,10 @@ class RunStorage:
             "payload": json.loads(row["payload_json"]),
         }
 
-    def delete_run(self, run_id: str) -> bool:
+    def delete_run(self, run_id: str, user_id: str) -> bool:
         with self._connect() as conn:
-            cursor = conn.execute("DELETE FROM runs WHERE run_id = ?", (run_id,))
+            cursor = conn.execute(
+                "DELETE FROM runs WHERE run_id = ? AND user_id = ?",
+                (run_id, user_id),
+            )
             return cursor.rowcount > 0

@@ -7,7 +7,7 @@ import time
 from typing import Any
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from chrono_backtest import (
     BacktestConfig,
@@ -20,6 +20,11 @@ from chrono_backtest import (
     run_backtest_arrays,
     run_pairs_backtest,
     run_walk_forward_arrays,
+)
+from chrono_backtest.api.auth import (
+    AuthenticatedUser,
+    get_current_user,
+    get_optional_user,
 )
 from chrono_backtest.api.schemas import (
     DSRDTO,
@@ -212,7 +217,11 @@ def fetch_dataset(req: FetchDatasetRequest) -> DatasetResponse:
 
 
 @router.post("/backtest", response_model=BacktestResponse)
-def execute_backtest(req: BacktestRequest, request: Request) -> BacktestResponse:
+def execute_backtest(
+    req: BacktestRequest,
+    request: Request,
+    user: AuthenticatedUser | None = Depends(get_optional_user),  # noqa: B008
+) -> BacktestResponse:
     try:
         path_a = resolve_dataset_path(req.dataset_id)
     except FileNotFoundError as exc:
@@ -333,6 +342,7 @@ def execute_backtest(req: BacktestRequest, request: Request) -> BacktestResponse
         config=req.model_dump(),
         metrics=metrics_dto.model_dump(),
         payload={"dsr": dsr_dto.model_dump(), "monte_carlo": mc_dto.model_dump()},
+        user_id=user.user_id if user is not None else None,
     )
 
     return BacktestResponse(
@@ -351,7 +361,11 @@ def execute_backtest(req: BacktestRequest, request: Request) -> BacktestResponse
 
 
 @router.post("/walk-forward", response_model=WalkForwardResponse)
-def execute_walk_forward(req: WalkForwardRequest, request: Request) -> WalkForwardResponse:
+def execute_walk_forward(
+    req: WalkForwardRequest,
+    request: Request,
+    user: AuthenticatedUser | None = Depends(get_optional_user),  # noqa: B008
+) -> WalkForwardResponse:
     try:
         path = resolve_dataset_path(req.dataset_id)
     except FileNotFoundError as exc:
@@ -458,6 +472,7 @@ def execute_walk_forward(req: WalkForwardRequest, request: Request) -> WalkForwa
             "trials_tested": total_trials,
             "folds": [f.model_dump() for f in folds_dto],
         },
+        user_id=user.user_id if user is not None else None,
     )
 
     return WalkForwardResponse(
@@ -477,23 +492,35 @@ def execute_walk_forward(req: WalkForwardRequest, request: Request) -> WalkForwa
 
 
 @router.get("/runs", response_model=list[RunSummaryDTO])
-def list_runs(request: Request, limit: int = 50) -> list[RunSummaryDTO]:
+def list_runs(
+    request: Request,
+    limit: int = 50,
+    user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
+) -> list[RunSummaryDTO]:
     storage = _get_storage(request)
-    return [RunSummaryDTO(**row) for row in storage.list_runs(limit=limit)]
+    return [RunSummaryDTO(**row) for row in storage.list_runs(user_id=user.user_id, limit=limit)]
 
 
 @router.get("/runs/{run_id}", response_model=RunDetailDTO)
-def get_run(run_id: str, request: Request) -> RunDetailDTO:
+def get_run(
+    run_id: str,
+    request: Request,
+    user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
+) -> RunDetailDTO:
     storage = _get_storage(request)
-    row = storage.get_run(run_id)
+    row = storage.get_run(run_id, user_id=user.user_id)
     if row is None:
         raise HTTPException(status_code=404, detail=f"Run '{run_id}' not found")
     return RunDetailDTO(**row)
 
 
 @router.delete("/runs/{run_id}")
-def delete_run(run_id: str, request: Request) -> dict[str, Any]:
+def delete_run(
+    run_id: str,
+    request: Request,
+    user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
+) -> dict[str, Any]:
     storage = _get_storage(request)
-    if not storage.delete_run(run_id):
+    if not storage.delete_run(run_id, user_id=user.user_id):
         raise HTTPException(status_code=404, detail=f"Run '{run_id}' not found")
     return {"deleted": True, "run_id": run_id}

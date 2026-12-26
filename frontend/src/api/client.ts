@@ -6,9 +6,33 @@ import type {
   HealthResponse,
   RunDetailDTO,
   RunSummaryDTO,
+  TokenResponse,
+  UserDTO,
   WalkForwardRequest,
   WalkForwardResponse,
 } from "./types";
+
+const TOKEN_KEY = "chrono_auth_token";
+
+export function getStoredToken(): string | null {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token: string | null): void {
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors.
+  }
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -24,10 +48,16 @@ async function requestJson<T>(
   path: string,
   options?: RequestInit,
 ): Promise<T> {
+  const token = getStoredToken();
+  const authHeader: Record<string, string> = token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
+
   const response = await fetch(path, {
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...authHeader,
       ...options?.headers,
     },
   });
@@ -53,6 +83,24 @@ async function requestJson<T>(
 }
 
 export const apiClient = {
+  register(email: string, password: string): Promise<TokenResponse> {
+    return requestJson<TokenResponse>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+  },
+
+  login(email: string, password: string): Promise<TokenResponse> {
+    return requestJson<TokenResponse>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+  },
+
+  getMe(signal?: AbortSignal): Promise<UserDTO> {
+    return requestJson<UserDTO>("/api/auth/me", { signal });
+  },
+
   getHealth(signal?: AbortSignal): Promise<HealthResponse> {
     return requestJson<HealthResponse>("/api/health", { signal });
   },

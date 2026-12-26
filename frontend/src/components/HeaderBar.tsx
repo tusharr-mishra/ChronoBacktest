@@ -1,17 +1,25 @@
-import { Activity, HelpCircle, History } from "lucide-react";
+import { Activity, HelpCircle, History, LogIn, LogOut } from "lucide-react";
+
+import type { UserDTO } from "../api/types";
 
 interface HeaderBarProps {
   runCount: number;
+  user: UserDTO | null;
   onToggleHistory: () => void;
   onOpenGuide: () => void;
   onGoHome: () => void;
+  onOpenAuth: () => void;
+  onLogout: () => void;
 }
 
 export function HeaderBar({
   runCount,
+  user,
   onToggleHistory,
   onOpenGuide,
   onGoHome,
+  onOpenAuth,
+  onLogout,
 }: HeaderBarProps) {
   return (
     <header className="cb-header">
@@ -34,11 +42,25 @@ export function HeaderBar({
           <span>Guide</span>
         </button>
 
-        <button type="button" onClick={onToggleHistory} className="cb-header-btn">
-          <History size={16} />
-          <span>Runs</span>
-          <span className="cb-count-badge tabular-nums">{runCount}</span>
-        </button>
+        {user ? (
+          <>
+            <span className="cb-pill">{user.email}</span>
+            <button type="button" onClick={onToggleHistory} className="cb-header-btn">
+              <History size={16} />
+              <span>Runs</span>
+              <span className="cb-count-badge tabular-nums">{runCount}</span>
+            </button>
+            <button type="button" onClick={onLogout} className="cb-btn-outline">
+              <LogOut size={15} />
+              <span>Sign Out</span>
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={onOpenAuth} className="cb-header-btn">
+            <LogIn size={16} />
+            <span>Sign In</span>
+          </button>
+        )}
       </div>
     </header>
   );

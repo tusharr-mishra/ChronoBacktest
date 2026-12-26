@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { AuthModal } from "./components/AuthModal";
 import { BackendPipelineCard } from "./components/BackendPipelineCard";
 import { CandlestickChart } from "./components/CandlestickChart";
 import { EquityDrawdownChart } from "./components/EquityDrawdownChart";
@@ -30,13 +31,17 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
 
   return (
     <div className="cb-app">
       <HeaderBar
         runCount={wb.runs.length}
+        user={wb.user}
         onToggleHistory={() => setHistoryOpen(true)}
         onOpenGuide={() => setGuideOpen(true)}
+        onOpenAuth={() => setAuthOpen(true)}
+        onLogout={wb.logout}
         onGoHome={() => {
           setActiveTab("overview");
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -146,6 +151,12 @@ export default function App() {
       />
 
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+
+      <AuthModal
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={wb.handleAuthenticated}
+      />
     </div>
   );
 }

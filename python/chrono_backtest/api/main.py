@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from chrono_backtest.api.routes_auth import router as auth_router
 from chrono_backtest.api.routes_backtest import router as backtest_router
 from chrono_backtest.api.storage import DEFAULT_DB_PATH, RunStorage
 from chrono_backtest.data_loader import REPO_ROOT
@@ -30,6 +31,7 @@ def create_app(db_path: Path = DEFAULT_DB_PATH) -> FastAPI:
     )
 
     app.state.storage = RunStorage(db_path=db_path)
+    app.include_router(auth_router)
     app.include_router(backtest_router)
 
     dist_dir = REPO_ROOT / "frontend" / "dist"

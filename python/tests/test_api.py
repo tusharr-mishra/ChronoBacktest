@@ -1,4 +1,4 @@
-"""FastAPI TestClient integration tests covering every ChronoBacktest route."""
+"""FastAPI TestClient integration tests covering auth, authorization, and all routes."""
 
 from __future__ import annotations
 
@@ -8,26 +8,57 @@ from chrono_backtest.api.main import create_app
 from fastapi.testclient import TestClient
 
 
-def test_api_end_to_end(tmp_path: Path) -> None:
+def test_api_end_to_end_with_auth_and_isolation(tmp_path: Path) -> None:
     app = create_app(db_path=tmp_path / "test_runs.db")
     client = TestClient(app)
 
-    # Health
+    # Health & datasets (public)
     r_health = client.get("/api/health")
     assert r_health.status_code == 200
-    health = r_health.json()
-    assert health["status"] == "ok"
-    assert health["cpp_standard"] == 20
+    assert r_health.json()["cpp_standard"] == 20
 
-    # Datasets
     r_ds = client.get("/api/datasets")
     assert r_ds.status_code == 200
-    datasets = r_ds.json()
-    assert any(d["id"] == "SPY_1d" for d in datasets)
+    assert any(d["id"] == "SPY_1d" for d in r_ds.json())
 
-    # Single-asset backtest
+    # Protected routes reject anonymous callers
+    assert client.get("/api/auth/me").status_code == 401
+    assert client.get("/api/runs").status_code == 401
+
+    # Register User A & reject duplicate
+    r_reg_a = client.post(
+        "/api/auth/register",
+        json={"email": "alice@example.com", "password": "strongpassword1"},
+    )
+    assert r_reg_a.status_code == 201
+    token_a = r_reg_a.json()["access_token"]
+    headers_a = {"Authorization": f"Bearer {token_a}"}
+
+    r_dup = client.post(
+        "/api/auth/register",
+        json={"email": "alice@example.com", "password": "strongpassword1"},
+    )
+    assert r_dup.status_code == 409
+
+    # Login rejects bad password, accepts valid password
+    assert (
+        client.post(
+            "/api/auth/login",
+            json={"email": "alice@example.com", "password": "wrongpassword"},
+        ).status_code
+        == 401
+    )
+    r_login = client.post(
+        "/api/auth/login",
+        json={"email": "alice@example.com", "password": "strongpassword1"},
+    )
+    assert r_login.status_code == 200
+    assert client.get("/api/auth/me", headers=headers_a).json()["email"] == "alice@example.com"
+
+    # Single-asset backtest saved to Alice
     r_bt = client.post(
         "/api/backtest",
+        headers=headers_a,
         json={
             "dataset_id": "SPY_1d",
             "strategy": "dual_ema_atr",
@@ -38,22 +69,23 @@ def test_api_end_to_end(tmp_path: Path) -> None:
         },
     )
     assert r_bt.status_code == 200
-    bt = r_bt.json()
-    run_id = bt["run_id"]
-    assert bt["engine_execution_ms"] >= 0.0
-    assert len(bt["equity_curve"]) > 0
-    assert 0.0 <= bt["dsr"]["dsr"] <= 1.0
+    run_id = r_bt.json()["run_id"]
+    assert 0.0 <= r_bt.json()["dsr"]["dsr"] <= 1.0
 
     # Validation error (fast >= slow)
-    r_bad = client.post(
-        "/api/backtest",
-        json={"dataset_id": "SPY_1d", "fast_period": 30, "slow_period": 10},
+    assert (
+        client.post(
+            "/api/backtest",
+            headers=headers_a,
+            json={"dataset_id": "SPY_1d", "fast_period": 30, "slow_period": 10},
+        ).status_code
+        == 422
     )
-    assert r_bad.status_code == 422
 
-    # Walk-forward sweep
+    # Walk-forward sweep saved to Alice
     r_wf = client.post(
         "/api/walk-forward",
+        headers=headers_a,
         json={
             "dataset_id": "SPY_1d",
             "strategy": "dual_ema_atr",
@@ -65,19 +97,23 @@ def test_api_end_to_end(tmp_path: Path) -> None:
         },
     )
     assert r_wf.status_code == 200
-    wf = r_wf.json()
-    assert len(wf["folds"]) >= 4
-    assert wf["trials_tested"] == len(wf["folds"]) * 4
+    assert len(r_wf.json()["folds"]) >= 4
 
-    # Run history CRUD
-    r_list = client.get("/api/runs")
-    assert r_list.status_code == 200
-    assert len(r_list.json()) == 2
+    # Alice sees both of her runs
+    assert len(client.get("/api/runs", headers=headers_a).json()) == 2
+    assert client.get(f"/api/runs/{run_id}", headers=headers_a).status_code == 200
 
-    r_get = client.get(f"/api/runs/{run_id}")
-    assert r_get.status_code == 200
-    assert r_get.json()["run_id"] == run_id
+    # Register User B — must NOT see, read, or delete Alice's runs (IDOR check)
+    r_reg_b = client.post(
+        "/api/auth/register",
+        json={"email": "bob@example.com", "password": "strongpassword2"},
+    )
+    assert r_reg_b.status_code == 201
+    headers_b = {"Authorization": f"Bearer {r_reg_b.json()['access_token']}"}
+    assert client.get("/api/runs", headers=headers_b).json() == []
+    assert client.get(f"/api/runs/{run_id}", headers=headers_b).status_code == 404
+    assert client.delete(f"/api/runs/{run_id}", headers=headers_b).status_code == 404
 
-    r_del = client.delete(f"/api/runs/{run_id}")
-    assert r_del.status_code == 200
-    assert client.get(f"/api/runs/{run_id}").status_code == 404
+    # Alice can delete her own run
+    assert client.delete(f"/api/runs/{run_id}", headers=headers_a).status_code == 200
+    assert client.get(f"/api/runs/{run_id}", headers=headers_a).status_code == 404

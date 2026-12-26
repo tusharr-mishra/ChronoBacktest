@@ -197,3 +197,15 @@ export interface RunDetailDTO extends RunSummaryDTO {
   config: Record<string, unknown>;
   payload: Record<string, unknown>;
 }
+
+export interface UserDTO {
+  user_id: string;
+  email: string;
+  role: string;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  user: UserDTO;
+}

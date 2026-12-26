@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { apiClient } from "../api/client";
+import { apiClient, getStoredToken, setStoredToken } from "../api/client";
 import type {
   BacktestRequest,
   BacktestResponse,
@@ -8,6 +8,7 @@ import type {
   DatasetResponse,
   HealthResponse,
   RunSummaryDTO,
+  UserDTO,
   WalkForwardRequest,
   WalkForwardResponse,
   WalkForwardStrategyName,
@@ -50,6 +51,7 @@ export function useBacktestWorkbench() {
   const [backtest, setBacktest] = useState<BacktestResponse | null>(null);
   const [walkForward, setWalkForward] = useState<WalkForwardResponse | null>(null);
   const [runs, setRuns] = useState<RunSummaryDTO[]>([]);
+  const [user, setUser] = useState<UserDTO | null>(null);
   const [loading, setLoading] = useState(false);
   const [wfLoading, setWfLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +59,10 @@ export function useBacktestWorkbench() {
   const abortRef = useRef<AbortController | null>(null);
 
   const refreshRuns = useCallback(async () => {
+    if (!getStoredToken()) {
+      setRuns([]);
+      return;
+    }
     try {
       const list = await apiClient.getRuns(50);
       setRuns(list);
@@ -64,6 +70,20 @@ export function useBacktestWorkbench() {
       // Non-fatal background refresh.
     }
   }, []);
+
+  const logout = useCallback(() => {
+    setStoredToken(null);
+    setUser(null);
+    setRuns([]);
+  }, []);
+
+  const handleAuthenticated = useCallback(
+    (nextUser: UserDTO) => {
+      setUser(nextUser);
+      void refreshRuns();
+    },
+    [refreshRuns],
+  );
 
   const runBacktest = useCallback(
     async (override?: BacktestRequest) => {
@@ -164,14 +184,24 @@ export function useBacktestWorkbench() {
     const controller = new AbortController();
     async function bootstrap() {
       try {
-        const [h, ds, history] = await Promise.all([
+        const [h, ds] = await Promise.all([
           apiClient.getHealth(controller.signal),
           apiClient.getDatasets(controller.signal),
-          apiClient.getRuns(50, controller.signal),
         ]);
         setHealth(h);
         setDatasets(ds);
-        setRuns(history);
+
+        if (getStoredToken()) {
+          try {
+            const me = await apiClient.getMe(controller.signal);
+            setUser(me);
+            const history = await apiClient.getRuns(50, controller.signal);
+            setRuns(history);
+          } catch {
+            setStoredToken(null);
+            setUser(null);
+          }
+        }
 
         if (!autoRanRef.current && ds.length > 0) {
           autoRanRef.current = true;
@@ -205,6 +235,7 @@ export function useBacktestWorkbench() {
     backtest,
     walkForward,
     runs,
+    user,
     loading,
     wfLoading,
     error,
@@ -213,5 +244,7 @@ export function useBacktestWorkbench() {
     runWalkForward,
     deleteRun,
     reloadRun,
+    logout,
+    handleAuthenticated,
   };
 }
