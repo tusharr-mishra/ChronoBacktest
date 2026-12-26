@@ -38,6 +38,8 @@ data/*
 !data/samples/**
 
 # Databases, secrets & local scratch
+.env
+.env.*
 *.db
 *.db-shm
 *.db-wal
