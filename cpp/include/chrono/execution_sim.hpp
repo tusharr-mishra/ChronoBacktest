@@ -12,6 +12,7 @@ struct ExecutionResult {
   std::optional<FillEvent> fill;
   bool keep_resting{false};
   double remaining_qty{0.0};
+  bool triggered_at_open{false};
 };
 
 // Simulates next-bar fills with gap-aware Limit/Stop triggers, causal volume participation

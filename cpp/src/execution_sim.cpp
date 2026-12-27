@@ -40,17 +40,20 @@ ExecutionResult ExecutionSimulator::try_fill(const OrderEvent& order,
   }
 
   bool triggered = false;
+  bool triggered_at_open = false;
   double ref_price = bar.open;
 
   switch (order.type) {
     case OrderType::Market:
       triggered = true;
+      triggered_at_open = true;
       ref_price = bar.open;
       break;
     case OrderType::Limit:
       if (order.side == Side::Buy) {
         if (bar.open <= order.limit_price) {
           triggered = true;
+          triggered_at_open = true;
           ref_price = bar.open;  // Gap-down fills at the favorable open.
         } else if (bar.low <= order.limit_price) {
           triggered = true;
@@ -59,6 +62,7 @@ ExecutionResult ExecutionSimulator::try_fill(const OrderEvent& order,
       } else {
         if (bar.open >= order.limit_price) {
           triggered = true;
+          triggered_at_open = true;
           ref_price = bar.open;  // Gap-up fills at the favorable open.
         } else if (bar.high >= order.limit_price) {
           triggered = true;
@@ -70,6 +74,7 @@ ExecutionResult ExecutionSimulator::try_fill(const OrderEvent& order,
       if (order.side == Side::Buy) {
         if (bar.open >= order.stop_price) {
           triggered = true;
+          triggered_at_open = true;
           ref_price = bar.open;  // Gap-up stop executes at open.
         } else if (bar.high >= order.stop_price) {
           triggered = true;
@@ -78,6 +83,7 @@ ExecutionResult ExecutionSimulator::try_fill(const OrderEvent& order,
       } else {
         if (bar.open <= order.stop_price) {
           triggered = true;
+          triggered_at_open = true;
           ref_price = bar.open;  // Gap-down stop executes at open.
         } else if (bar.low <= order.stop_price) {
           triggered = true;
@@ -124,6 +130,7 @@ ExecutionResult ExecutionSimulator::try_fill(const OrderEvent& order,
   result.fill = fill;
   result.keep_resting = (order.tif == TimeInForce::GTC && remaining > 1e-12);
   result.remaining_qty = result.keep_resting ? remaining : 0.0;
+  result.triggered_at_open = triggered_at_open;
   return result;
 }
 

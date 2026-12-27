@@ -56,8 +56,12 @@ BacktestResult Engine::run(std::span<const Bar> bars, IStrategy& strategy) {
     // ambiguity resolution when both a Stop and a Limit order trigger on this bar.
     bool buy_stop_hit = false;
     bool buy_limit_hit = false;
+    bool buy_stop_at_open = false;
+    bool buy_limit_at_open = false;
     bool sell_stop_hit = false;
     bool sell_limit_hit = false;
+    bool sell_stop_at_open = false;
+    bool sell_limit_at_open = false;
 
     pending_execs.clear();
     for (const OrderEvent& pending : resting_orders) {
@@ -69,18 +73,32 @@ BacktestResult Engine::run(std::span<const Bar> bars, IStrategy& strategy) {
           execution_sim_.try_fill(pending, bar, rel_vol, causal_volume);
       if (exec.fill.has_value()) {
         if (pending.side == Side::Buy) {
-          buy_stop_hit |= (pending.type == OrderType::Stop);
-          buy_limit_hit |= (pending.type == OrderType::Limit);
+          if (pending.type == OrderType::Stop) {
+            buy_stop_hit = true;
+            buy_stop_at_open |= exec.triggered_at_open;
+          } else if (pending.type == OrderType::Limit) {
+            buy_limit_hit = true;
+            buy_limit_at_open |= exec.triggered_at_open;
+          }
         } else {
-          sell_stop_hit |= (pending.type == OrderType::Stop);
-          sell_limit_hit |= (pending.type == OrderType::Limit);
+          if (pending.type == OrderType::Stop) {
+            sell_stop_hit = true;
+            sell_stop_at_open |= exec.triggered_at_open;
+          } else if (pending.type == OrderType::Limit) {
+            sell_limit_hit = true;
+            sell_limit_at_open |= exec.triggered_at_open;
+          }
         }
       }
       pending_execs.push_back(exec);
     }
 
-    const bool buy_ambiguous = buy_stop_hit && buy_limit_hit;
-    const bool sell_ambiguous = sell_stop_hit && sell_limit_hit;
+    const bool buy_both = buy_stop_hit && buy_limit_hit;
+    const bool sell_both = sell_stop_hit && sell_limit_hit;
+    const bool buy_gap_resolved = buy_both && (buy_stop_at_open != buy_limit_at_open);
+    const bool sell_gap_resolved = sell_both && (sell_stop_at_open != sell_limit_at_open);
+    const bool buy_ambiguous = buy_both && !buy_gap_resolved;
+    const bool sell_ambiguous = sell_both && !sell_gap_resolved;
     if (buy_ambiguous || sell_ambiguous) {
       ++ambiguous_bar_count;
     }
@@ -93,16 +111,27 @@ BacktestResult Engine::run(std::span<const Bar> bars, IStrategy& strategy) {
         continue;
       }
 
-      const bool is_ambiguous_side =
-          (pending.side == Side::Buy && buy_ambiguous) ||
-          (pending.side == Side::Sell && sell_ambiguous);
-      if (is_ambiguous_side &&
+      const bool is_oco_side =
+          (pending.side == Side::Buy && buy_both) ||
+          (pending.side == Side::Sell && sell_both);
+      if (is_oco_side &&
           (pending.type == OrderType::Stop || pending.type == OrderType::Limit)) {
-        // OCO bracket tie-break: Pessimistic fills Stop first; Optimistic fills Limit first.
-        const bool suppress =
-            (config_.intra_bar_tie_break == IntraBarTieBreak::Pessimistic)
-                ? (pending.type == OrderType::Limit)
-                : (pending.type == OrderType::Stop);
+        const bool gap_resolved =
+            (pending.side == Side::Buy) ? buy_gap_resolved : sell_gap_resolved;
+        bool suppress = false;
+        if (gap_resolved) {
+          // Order of events is known from bar open: keep the gap-triggered leg and cancel the other.
+          const bool stop_first =
+              (pending.side == Side::Buy) ? buy_stop_at_open : sell_stop_at_open;
+          suppress = stop_first ? (pending.type == OrderType::Limit)
+                                : (pending.type == OrderType::Stop);
+        } else {
+          // OCO bracket tie-break: Pessimistic fills Stop first; Optimistic fills Limit first.
+          suppress =
+              (config_.intra_bar_tie_break == IntraBarTieBreak::Pessimistic)
+                  ? (pending.type == OrderType::Limit)
+                  : (pending.type == OrderType::Stop);
+        }
         if (suppress) {
           continue;
         }

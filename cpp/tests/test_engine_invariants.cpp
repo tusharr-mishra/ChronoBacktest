@@ -563,3 +563,75 @@ TEST_CASE("Simultaneous stop and target inside same OHLC bar respect IntraBarTie
   REQUIRE(opt_res.fills[1].price == Catch::Approx(105.0).margin(1e-12));
   REQUIRE(opt_res.metrics.final_equity > pess_res.metrics.final_equity);
 }
+
+TEST_CASE("Bar opening beyond stop resolves at open and is never ambiguous",
+          "[execution][ambiguity][gap]") {
+  // Bar 2 opens at 93 (below sell stop 95) and later rallies to 106 (above sell limit 105).
+  // Order of events is known at the open: stop fills at 93 in BOTH tie-break modes.
+  std::vector<chrono::Bar> bars{
+      {.timestamp = 1000, .open = 100.0, .high = 101.0, .low = 99.0, .close = 100.0, .volume = 1000.0},
+      {.timestamp = 2000, .open = 100.0, .high = 101.0, .low = 99.0, .close = 100.0, .volume = 1000.0},
+      {.timestamp = 3000, .open = 93.0, .high = 106.0, .low = 92.0, .close = 104.0, .volume = 1000.0},
+  };
+
+  chrono::BacktestConfig pess_cfg{};
+  pess_cfg.initial_cash = 100'000.0;
+  pess_cfg.slippage_bps = 0.0;
+  pess_cfg.impact_eta = 0.0;
+  pess_cfg.fee_bps = 0.0;
+  pess_cfg.participation_rate = 1.0;
+  pess_cfg.intra_bar_tie_break = chrono::IntraBarTieBreak::Pessimistic;
+
+  chrono::BacktestConfig opt_cfg = pess_cfg;
+  opt_cfg.intra_bar_tie_break = chrono::IntraBarTieBreak::Optimistic;
+
+  BracketOrderStrategy s_pess;
+  BracketOrderStrategy s_opt;
+  const auto pess_res = chrono::Engine(pess_cfg).run(bars, s_pess);
+  const auto opt_res = chrono::Engine(opt_cfg).run(bars, s_opt);
+
+  REQUIRE(pess_res.ambiguous_bar_count == 0);
+  REQUIRE(opt_res.ambiguous_bar_count == 0);
+  REQUIRE(pess_res.fills.size() == 2);
+  REQUIRE(opt_res.fills.size() == 2);
+  REQUIRE(pess_res.fills[1].price == Catch::Approx(93.0).margin(1e-12));
+  REQUIRE(opt_res.fills[1].price == Catch::Approx(93.0).margin(1e-12));
+  REQUIRE(pess_res.metrics.final_equity ==
+          Catch::Approx(opt_res.metrics.final_equity).margin(1e-12));
+}
+
+TEST_CASE("Bar opening beyond limit target resolves at open and is never ambiguous",
+          "[execution][ambiguity][gap]") {
+  // Bar 2 opens at 107 (above sell limit 105) and later drops to 94 (below sell stop 95).
+  // Order of events is known at the open: limit fills at 107 in BOTH tie-break modes.
+  std::vector<chrono::Bar> bars{
+      {.timestamp = 1000, .open = 100.0, .high = 101.0, .low = 99.0, .close = 100.0, .volume = 1000.0},
+      {.timestamp = 2000, .open = 100.0, .high = 101.0, .low = 99.0, .close = 100.0, .volume = 1000.0},
+      {.timestamp = 3000, .open = 107.0, .high = 108.0, .low = 94.0, .close = 96.0, .volume = 1000.0},
+  };
+
+  chrono::BacktestConfig pess_cfg{};
+  pess_cfg.initial_cash = 100'000.0;
+  pess_cfg.slippage_bps = 0.0;
+  pess_cfg.impact_eta = 0.0;
+  pess_cfg.fee_bps = 0.0;
+  pess_cfg.participation_rate = 1.0;
+  pess_cfg.intra_bar_tie_break = chrono::IntraBarTieBreak::Pessimistic;
+
+  chrono::BacktestConfig opt_cfg = pess_cfg;
+  opt_cfg.intra_bar_tie_break = chrono::IntraBarTieBreak::Optimistic;
+
+  BracketOrderStrategy s_pess;
+  BracketOrderStrategy s_opt;
+  const auto pess_res = chrono::Engine(pess_cfg).run(bars, s_pess);
+  const auto opt_res = chrono::Engine(opt_cfg).run(bars, s_opt);
+
+  REQUIRE(pess_res.ambiguous_bar_count == 0);
+  REQUIRE(opt_res.ambiguous_bar_count == 0);
+  REQUIRE(pess_res.fills.size() == 2);
+  REQUIRE(opt_res.fills.size() == 2);
+  REQUIRE(pess_res.fills[1].price == Catch::Approx(107.0).margin(1e-12));
+  REQUIRE(opt_res.fills[1].price == Catch::Approx(107.0).margin(1e-12));
+  REQUIRE(pess_res.metrics.final_equity ==
+          Catch::Approx(opt_res.metrics.final_equity).margin(1e-12));
+}
