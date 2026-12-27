@@ -40,7 +40,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the formulas and concurrenc
 
 ## Features
 
-- **Execution simulation:** multi-symbol min-heap feed, gap fills, participation caps, market impact, drawdown kill-switch
+- **Execution simulation:** multi-symbol min-heap feed, gap fills, causal prior-volume participation caps, market impact, intra-bar stop/target tie-break (`Pessimistic`/`Optimistic`) with ambiguity count, drawdown kill-switch
 - **Indicators:** SMA, EMA, ATR, RSI, Donchian channel and rolling statistics (Welford)
 - **Strategies:** dual EMA with ATR, Bollinger z-score, Donchian breakout, statistical pairs (rolling OLS hedge)
 - **Risk analytics:** Deflated Sharpe Ratio, Monte Carlo bootstrap (1,000 paths), walk-forward efficiency and Sharpe decay

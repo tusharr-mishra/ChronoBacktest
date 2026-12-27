@@ -21,20 +21,25 @@ BacktestResult Engine::run(std::span<const Bar> bars, IStrategy& strategy) {
   const std::size_t lookback = std::max<std::size_t>(config_.lookback_capacity, 1);
   std::vector<RingBuffer<Bar>> histories;
   std::vector<ATR> vol_estimators;
+  std::vector<double> prior_volumes;
   std::vector<OrderEvent> resting_orders;
   std::vector<OrderEvent> next_resting_orders;
+  std::vector<ExecutionResult> pending_execs;
   resting_orders.reserve(64);
   next_resting_orders.reserve(64);
+  pending_execs.reserve(64);
 
   auto ensure_symbol_state = [&](SymbolId sym) {
     portfolio.ensure_symbol(sym);
     while (histories.size() <= sym) {
       histories.emplace_back(lookback);
       vol_estimators.emplace_back(14);
+      prior_volumes.push_back(0.0);
     }
   };
 
   OrderId next_order_id = 1;
+  std::size_t ambiguous_bar_count = 0;
 
   for (std::size_t i = 0; i < bars.size(); ++i) {
     const Bar& bar = bars[i];
@@ -45,15 +50,65 @@ BacktestResult Engine::run(std::span<const Bar> bars, IStrategy& strategy) {
         (vol_estimators[bar.symbol_id].ready() && bar.open > 1e-12)
             ? (vol_estimators[bar.symbol_id].value() / bar.open)
             : 0.0;
+    const double causal_volume = prior_volumes[bar.symbol_id];
+
+    // Fast path for the common single-order / market-order case; only run bracket
+    // ambiguity resolution when both a Stop and a Limit order trigger on this bar.
+    bool buy_stop_hit = false;
+    bool buy_limit_hit = false;
+    bool sell_stop_hit = false;
+    bool sell_limit_hit = false;
+
+    pending_execs.clear();
+    for (const OrderEvent& pending : resting_orders) {
+      if (pending.symbol_id != bar.symbol_id) {
+        pending_execs.push_back({});
+        continue;
+      }
+      const ExecutionResult exec =
+          execution_sim_.try_fill(pending, bar, rel_vol, causal_volume);
+      if (exec.fill.has_value()) {
+        if (pending.side == Side::Buy) {
+          buy_stop_hit |= (pending.type == OrderType::Stop);
+          buy_limit_hit |= (pending.type == OrderType::Limit);
+        } else {
+          sell_stop_hit |= (pending.type == OrderType::Stop);
+          sell_limit_hit |= (pending.type == OrderType::Limit);
+        }
+      }
+      pending_execs.push_back(exec);
+    }
+
+    const bool buy_ambiguous = buy_stop_hit && buy_limit_hit;
+    const bool sell_ambiguous = sell_stop_hit && sell_limit_hit;
+    if (buy_ambiguous || sell_ambiguous) {
+      ++ambiguous_bar_count;
+    }
 
     next_resting_orders.clear();
-    for (OrderEvent& pending : resting_orders) {
+    for (std::size_t idx = 0; idx < resting_orders.size(); ++idx) {
+      OrderEvent& pending = resting_orders[idx];
       if (pending.symbol_id != bar.symbol_id) {
         next_resting_orders.push_back(pending);
         continue;
       }
 
-      const ExecutionResult exec = execution_sim_.try_fill(pending, bar, rel_vol);
+      const bool is_ambiguous_side =
+          (pending.side == Side::Buy && buy_ambiguous) ||
+          (pending.side == Side::Sell && sell_ambiguous);
+      if (is_ambiguous_side &&
+          (pending.type == OrderType::Stop || pending.type == OrderType::Limit)) {
+        // OCO bracket tie-break: Pessimistic fills Stop first; Optimistic fills Limit first.
+        const bool suppress =
+            (config_.intra_bar_tie_break == IntraBarTieBreak::Pessimistic)
+                ? (pending.type == OrderType::Limit)
+                : (pending.type == OrderType::Stop);
+        if (suppress) {
+          continue;
+        }
+      }
+
+      const ExecutionResult& exec = pending_execs[idx];
       if (exec.fill.has_value()) {
         portfolio.apply_fill(*exec.fill);
       }
@@ -68,6 +123,7 @@ BacktestResult Engine::run(std::span<const Bar> bars, IStrategy& strategy) {
     portfolio.mark_to_market(bar, true);
     histories[bar.symbol_id].push(bar);
     vol_estimators[bar.symbol_id].update(bar);
+    prior_volumes[bar.symbol_id] = bar.volume;
 
     CausalContext ctx(bar,
                       histories[bar.symbol_id],
@@ -104,6 +160,7 @@ BacktestResult Engine::run(std::span<const Bar> bars, IStrategy& strategy) {
       .fills = {},
       .trades = {},
       .equity_curve = {},
+      .ambiguous_bar_count = ambiguous_bar_count,
   };
   result.fills = result.portfolio.fills();
   result.trades = result.portfolio.trades();

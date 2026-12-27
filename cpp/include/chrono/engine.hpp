@@ -23,6 +23,7 @@ struct BacktestResult {
   std::vector<Fill> fills;
   std::vector<Trade> trades;
   std::vector<EquityPoint> equity_curve;
+  std::size_t ambiguous_bar_count{0};
 };
 
 // Two-phase deterministic event-driven backtest engine.

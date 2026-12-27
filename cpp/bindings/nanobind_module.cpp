@@ -110,6 +110,10 @@ NB_MODULE(_chrono_core, m) {
       .value("IOC", chrono::TimeInForce::IOC)
       .value("GTC", chrono::TimeInForce::GTC);
 
+  nb::enum_<chrono::IntraBarTieBreak>(m, "IntraBarTieBreak")
+      .value("Pessimistic", chrono::IntraBarTieBreak::Pessimistic)
+      .value("Optimistic", chrono::IntraBarTieBreak::Optimistic);
+
   nb::class_<chrono::Bar>(m, "Bar")
       .def(nb::init<>())
       .def_rw("timestamp", &chrono::Bar::timestamp)
@@ -164,7 +168,8 @@ NB_MODULE(_chrono_core, m) {
       .def_rw("bars_per_year", &chrono::BacktestConfig::bars_per_year)
       .def_rw("annual_risk_free_rate", &chrono::BacktestConfig::annual_risk_free_rate)
       .def_rw("lookback_capacity", &chrono::BacktestConfig::lookback_capacity)
-      .def_rw("allow_shorting", &chrono::BacktestConfig::allow_shorting);
+      .def_rw("allow_shorting", &chrono::BacktestConfig::allow_shorting)
+      .def_rw("intra_bar_tie_break", &chrono::BacktestConfig::intra_bar_tie_break);
 
   nb::class_<chrono::StrategyParams>(m, "StrategyParams")
       .def(nb::init<>())
@@ -200,7 +205,8 @@ NB_MODULE(_chrono_core, m) {
       .def_ro("metrics", &chrono::BacktestResult::metrics)
       .def_ro("fills", &chrono::BacktestResult::fills)
       .def_ro("trades", &chrono::BacktestResult::trades)
-      .def_ro("equity_curve", &chrono::BacktestResult::equity_curve);
+      .def_ro("equity_curve", &chrono::BacktestResult::equity_curve)
+      .def_ro("ambiguous_bar_count", &chrono::BacktestResult::ambiguous_bar_count);
 
   nb::class_<chrono::WalkForwardConfig>(m, "WalkForwardConfig")
       .def(nb::init<>())

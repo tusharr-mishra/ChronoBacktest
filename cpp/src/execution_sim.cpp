@@ -30,7 +30,8 @@ double ExecutionSimulator::compute_fee(double notional) const noexcept {
 
 ExecutionResult ExecutionSimulator::try_fill(const OrderEvent& order,
                                              const Bar& bar,
-                                             double bar_volatility) const noexcept {
+                                             double bar_volatility,
+                                             double ref_volume) const noexcept {
   ExecutionResult result{};
   if (order.quantity <= 0.0 || order.symbol_id != bar.symbol_id) {
     result.keep_resting = (order.quantity > 0.0);
@@ -92,7 +93,10 @@ ExecutionResult ExecutionSimulator::try_fill(const OrderEvent& order,
     return result;
   }
 
-  const double max_fill_qty = std::max(0.0, participation_rate_ * bar.volume);
+  // Size the participation cap and market impact from causal prior-bar volume
+  // so end-of-bar prints cannot leak into opening fills.
+  const double causal_vol = std::max(0.0, ref_volume);
+  const double max_fill_qty = std::max(0.0, participation_rate_ * causal_vol);
   if (max_fill_qty <= 0.0) {
     result.keep_resting = (order.tif == TimeInForce::GTC);
     result.remaining_qty = result.keep_resting ? order.quantity : 0.0;
@@ -101,7 +105,8 @@ ExecutionResult ExecutionSimulator::try_fill(const OrderEvent& order,
 
   const double fill_qty = std::min(order.quantity, max_fill_qty);
   const double remaining = order.quantity - fill_qty;
-  const double fill_price = compute_fill_price(ref_price, order.side, fill_qty, bar.volume, bar_volatility);
+  const double fill_price =
+      compute_fill_price(ref_price, order.side, fill_qty, causal_vol, bar_volatility);
   const double fee = compute_fee(fill_qty * fill_price);
 
   FillEvent fill{};

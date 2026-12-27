@@ -63,6 +63,20 @@ class CausalContext {
     submit_order(OrderType::Market, side, quantity, 0.0, 0.0, tif);
   }
 
+  void submit_limit(Side side,
+                    double quantity,
+                    double limit_price,
+                    TimeInForce tif = TimeInForce::GTC) {
+    submit_order(OrderType::Limit, side, quantity, limit_price, 0.0, tif);
+  }
+
+  void submit_stop(Side side,
+                   double quantity,
+                   double stop_price,
+                   TimeInForce tif = TimeInForce::GTC) {
+    submit_order(OrderType::Stop, side, quantity, 0.0, stop_price, tif);
+  }
+
   [[nodiscard]] const std::vector<OrderEvent>& pending_orders() const noexcept {
     return pending_orders_;
   }

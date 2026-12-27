@@ -17,6 +17,10 @@ class TimeInForce(Enum):
     IOC: TimeInForce
     GTC: TimeInForce
 
+class IntraBarTieBreak(Enum):
+    Pessimistic: IntraBarTieBreak
+    Optimistic: IntraBarTieBreak
+
 class Bar:
     timestamp: int
     open: float
@@ -89,6 +93,7 @@ class BacktestConfig:
     annual_risk_free_rate: float
     lookback_capacity: int
     allow_shorting: bool
+    intra_bar_tie_break: IntraBarTieBreak
     def __init__(self) -> None: ...
 
 class StrategyParams:
@@ -142,6 +147,8 @@ class BacktestResult:
     def trades(self) -> list[Trade]: ...
     @property
     def equity_curve(self) -> list[EquityPoint]: ...
+    @property
+    def ambiguous_bar_count(self) -> int: ...
 
 class WalkForwardConfig:
     is_bars: int

@@ -14,15 +14,18 @@ struct ExecutionResult {
   double remaining_qty{0.0};
 };
 
-// Simulates next-bar fills with gap-aware Limit/Stop triggers, volume participation
+// Simulates next-bar fills with gap-aware Limit/Stop triggers, causal volume participation
 // caps, tiered commission, and square-root market impact.
 class ExecutionSimulator {
  public:
   explicit ExecutionSimulator(const BacktestConfig& config);
 
+  // ref_volume must be a strictly causal volume estimate from bars <= t-1 so that
+  // closing prints on bar t cannot retroactively resize or reprice opening fills.
   [[nodiscard]] ExecutionResult try_fill(const OrderEvent& order,
                                          const Bar& bar,
-                                         double bar_volatility) const noexcept;
+                                         double bar_volatility,
+                                         double ref_volume) const noexcept;
 
   [[nodiscard]] double compute_fill_price(double ref_price,
                                           Side side,

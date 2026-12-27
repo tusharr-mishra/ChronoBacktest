@@ -25,6 +25,11 @@ enum class TimeInForce : uint8_t {
   GTC = 1,  // Good-Til-Cancelled: unfilled remainder carries forward to subsequent bars
 };
 
+enum class IntraBarTieBreak : uint8_t {
+  Pessimistic = 0,  // When stop and target both trigger inside the same bar, fill stop first
+  Optimistic = 1,   // When stop and target both trigger inside the same bar, fill target first
+};
+
 // Fields ordered largest-to-smallest alignment to keep Bar at 56 bytes (no hidden padding).
 struct Bar {
   Timestamp timestamp{0};
@@ -90,6 +95,7 @@ struct BacktestConfig {
   double annual_risk_free_rate{0.0};
   uint32_t lookback_capacity{256};
   bool allow_shorting{true};
+  IntraBarTieBreak intra_bar_tie_break{IntraBarTieBreak::Pessimistic};
 };
 
 struct EquityPoint {

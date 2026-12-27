@@ -136,6 +136,7 @@ def run_python_baseline_dual_ema(
 
     prev_bullish = False
     has_prev_state = False
+    prev_volume = 0.0
     resting: list[PyOrder] = []
     fills: list[PyFill] = []
     curve: list[PyEquityPoint] = []
@@ -149,18 +150,18 @@ def run_python_baseline_dual_ema(
         cl = closes[i]
         vol = volumes[i]
 
-        # Phase A: evaluate pending orders created at <= t-1.
+        # Phase A: evaluate pending orders created at <= t-1 using causal prior-bar volume.
         rel_vol = (vol_atr.value / op) if (vol_atr.ready and op > 1e-12) else 0.0
         next_resting: list[PyOrder] = []
         for order in resting:
-            max_fill = max(0.0, participation_rate * vol)
+            max_fill = max(0.0, participation_rate * prev_volume)
             if max_fill <= 0.0:
                 if order.tif == 1:
                     next_resting.append(order)
                 continue
             fill_qty = min(order.quantity, max_fill)
             remaining = order.quantity - fill_qty
-            safe_vol = max(vol, 1.0)
+            safe_vol = max(prev_volume, 1.0)
             impact = impact_eta * max(rel_vol, 0.0) * math.sqrt(abs(fill_qty) / safe_vol)
             fill_price = max(op * (1.0 + order.side * (slip_frac + impact)), 1e-8)
             fee = max(min_fee, abs(fill_qty * fill_price) * fee_frac)
@@ -189,6 +190,7 @@ def run_python_baseline_dual_ema(
         curve.append(PyEquityPoint(ts, equity, cash, current_dd))
 
         vol_atr.update(hi, lo, cl)
+        prev_volume = vol
         fast = fast_ema.update(cl)
         slow = slow_ema.update(cl)
         atr_val = strat_atr.update(hi, lo, cl)

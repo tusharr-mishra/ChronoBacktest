@@ -34,8 +34,10 @@ At every bar `t`, ChronoBacktest enforces the **Strict Zero-Lookahead Invariant*
 Bar t arrives (OHLCV at timestamp t)
   ├── Phase A (Execution):
   │     Evaluate resting/pending OrderEvents created strictly on bars <= t-1.
-  │     Apply gap-aware Limit/Stop triggers, volume participation cap,
+  │     Apply gap-aware Limit/Stop triggers, causal prior-bar volume participation cap,
   │     square-root market impact slippage, and tiered fees.
+  │     Resolve simultaneous Stop + Limit triggers inside the same OHLC bar via
+  │     IntraBarTieBreak (Pessimistic/Optimistic) and increment ambiguous_bar_count.
   │     Update Portfolio cash, realized PnL, and position quantities.
   │
   └── Phase B (Decision):
@@ -70,7 +72,7 @@ Fields are ordered largest-to-smallest alignment to eliminate hidden padding:
 
 ### Slippage & Square-Root Market Impact
 
-$$P_{\text{fill}} = P_{\text{ref}} \cdot \left(1 + \text{side} \cdot \left(s_{\text{bps}} \cdot 10^{-4} + \eta \cdot \sigma_t \cdot \sqrt{\frac{|q|}{\max(V_{t+1}, 1)}}\right)\right)$$
+$$P_{\text{fill}} = P_{\text{ref}} \cdot \left(1 + \text{side} \cdot \left(s_{\text{bps}} \cdot 10^{-4} + \eta \cdot \sigma_t \cdot \sqrt{\frac{|q|}{\max(V_{t-1}, 1)}}\right)\right)$$
 
 ### Risk & Performance Metrics
 

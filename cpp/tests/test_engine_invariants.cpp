@@ -192,7 +192,7 @@ TEST_CASE("Limit and Stop orders respect gap fills at bar open", "[execution]") 
   buy_limit.limit_price = 100.0;
 
   const chrono::Bar gap_down{.timestamp = 1, .open = 95.0, .high = 97.0, .low = 94.0, .close = 96.0, .volume = 100.0};
-  const auto lim_res = sim.try_fill(buy_limit, gap_down, 0.0);
+  const auto lim_res = sim.try_fill(buy_limit, gap_down, 0.0, 100.0);
   REQUIRE(lim_res.fill.has_value());
   REQUIRE(lim_res.fill->fill_price == Catch::Approx(95.0).margin(1e-12));
 
@@ -204,7 +204,7 @@ TEST_CASE("Limit and Stop orders respect gap fills at bar open", "[execution]") 
   sell_stop.quantity = 10.0;
   sell_stop.stop_price = 100.0;
 
-  const auto stop_res = sim.try_fill(sell_stop, gap_down, 0.0);
+  const auto stop_res = sim.try_fill(sell_stop, gap_down, 0.0, 100.0);
   REQUIRE(stop_res.fill.has_value());
   REQUIRE(stop_res.fill->fill_price == Catch::Approx(95.0).margin(1e-12));
 }
@@ -227,7 +227,7 @@ TEST_CASE("Participation cap splits GTC orders and cancels IOC remainder", "[exe
   gtc.tif = chrono::TimeInForce::GTC;
   gtc.quantity = 25.0;
 
-  const auto gtc_res = sim.try_fill(gtc, bar, 0.0);
+  const auto gtc_res = sim.try_fill(gtc, bar, 0.0, 100.0);
   REQUIRE(gtc_res.fill.has_value());
   REQUIRE(gtc_res.fill->quantity == Catch::Approx(10.0).margin(1e-12));
   REQUIRE(gtc_res.keep_resting);
@@ -235,7 +235,7 @@ TEST_CASE("Participation cap splits GTC orders and cancels IOC remainder", "[exe
 
   chrono::OrderEvent ioc = gtc;
   ioc.tif = chrono::TimeInForce::IOC;
-  const auto ioc_res = sim.try_fill(ioc, bar, 0.0);
+  const auto ioc_res = sim.try_fill(ioc, bar, 0.0, 100.0);
   REQUIRE(ioc_res.fill.has_value());
   REQUIRE(ioc_res.fill->quantity == Catch::Approx(10.0).margin(1e-12));
   REQUIRE_FALSE(ioc_res.keep_resting);
@@ -468,4 +468,98 @@ TEST_CASE("WalkForwardRunner enforces zero IS/OOS overlap and deterministic mult
   REQUIRE(res1.walk_forward_efficiency ==
           Catch::Approx(res4.walk_forward_efficiency).margin(1e-12));
   REQUIRE(res1.mean_sharpe_decay == Catch::Approx(res4.mean_sharpe_decay).margin(1e-12));
+}
+
+// -----------------------------------------------------------------------------
+// Intra-Bar Volume Causality & Stop/Target Tie-Break
+// -----------------------------------------------------------------------------
+
+TEST_CASE("Closing print volume shock on execution bar cannot resize opening fill",
+          "[execution][causal]") {
+  chrono::BacktestConfig cfg{};
+  cfg.initial_cash = 100'000.0;
+  cfg.slippage_bps = 1.0;
+  cfg.impact_eta = 0.2;
+  cfg.fee_bps = 1.0;
+  cfg.participation_rate = 0.10;  // Capped to 10% of prior bar's volume (1000 -> 100 shares)
+
+  std::vector<chrono::Bar> base_bars{
+      {.timestamp = 1000, .open = 100.0, .high = 101.0, .low = 99.0, .close = 100.0, .volume = 1000.0},
+      {.timestamp = 2000, .open = 100.0, .high = 102.0, .low = 98.0, .close = 101.0, .volume = 100.0},
+  };
+  // Same open, same order, massive closing print inflating bar[1].volume by 10,000x.
+  std::vector<chrono::Bar> shocked_bars = base_bars;
+  shocked_bars[1].volume = 1'000'000.0;
+
+  SingleBuyOnBar0Strategy s1;
+  SingleBuyOnBar0Strategy s2;
+  const auto base_res = chrono::Engine(cfg).run(base_bars, s1);
+  const auto shock_res = chrono::Engine(cfg).run(shocked_bars, s2);
+
+  REQUIRE(base_res.fills.size() == 1);
+  REQUIRE(shock_res.fills.size() == 1);
+  REQUIRE(bitwise_equal(base_res.fills[0].quantity, shock_res.fills[0].quantity));
+  REQUIRE(bitwise_equal(base_res.fills[0].price, shock_res.fills[0].price));
+  REQUIRE(bitwise_equal(base_res.fills[0].fee, shock_res.fills[0].fee));
+  // With prior volume = 1000 and participation_rate = 0.10, all 100 shares fill.
+  REQUIRE(base_res.fills[0].quantity == Catch::Approx(100.0).margin(1e-12));
+}
+
+namespace {
+
+class BracketOrderStrategy final : public chrono::IStrategy {
+ public:
+  void on_bar(chrono::CausalContext& ctx) override {
+    if (bar_idx_ == 0) {
+      ctx.submit_market(chrono::Side::Buy, 10.0);
+    } else if (bar_idx_ == 1) {
+      // Rest both a stop-loss (95) and take-profit limit (105) for bar 2.
+      ctx.submit_stop(chrono::Side::Sell, 10.0, 95.0);
+      ctx.submit_limit(chrono::Side::Sell, 10.0, 105.0);
+    }
+    ++bar_idx_;
+  }
+  void reset() override { bar_idx_ = 0; }
+  [[nodiscard]] std::string name() const override { return "BracketOrder"; }
+
+ private:
+  std::size_t bar_idx_{0};
+};
+
+}  // namespace
+
+TEST_CASE("Simultaneous stop and target inside same OHLC bar respect IntraBarTieBreak",
+          "[execution][ambiguity]") {
+  // Bar 2 spans [94, 106], hitting both the sell stop (95) and sell limit (105).
+  std::vector<chrono::Bar> bars{
+      {.timestamp = 1000, .open = 100.0, .high = 101.0, .low = 99.0, .close = 100.0, .volume = 1000.0},
+      {.timestamp = 2000, .open = 100.0, .high = 101.0, .low = 99.0, .close = 100.0, .volume = 1000.0},
+      {.timestamp = 3000, .open = 100.0, .high = 106.0, .low = 94.0, .close = 100.0, .volume = 1000.0},
+  };
+
+  chrono::BacktestConfig pess_cfg{};
+  pess_cfg.initial_cash = 100'000.0;
+  pess_cfg.slippage_bps = 0.0;
+  pess_cfg.impact_eta = 0.0;
+  pess_cfg.fee_bps = 0.0;
+  pess_cfg.participation_rate = 1.0;
+  pess_cfg.intra_bar_tie_break = chrono::IntraBarTieBreak::Pessimistic;
+
+  chrono::BacktestConfig opt_cfg = pess_cfg;
+  opt_cfg.intra_bar_tie_break = chrono::IntraBarTieBreak::Optimistic;
+
+  BracketOrderStrategy s_pess;
+  BracketOrderStrategy s_opt;
+  const auto pess_res = chrono::Engine(pess_cfg).run(bars, s_pess);
+  const auto opt_res = chrono::Engine(opt_cfg).run(bars, s_opt);
+
+  REQUIRE(pess_res.ambiguous_bar_count == 1);
+  REQUIRE(opt_res.ambiguous_bar_count == 1);
+  REQUIRE(pess_res.fills.size() == 2);
+  REQUIRE(opt_res.fills.size() == 2);
+
+  // Pessimistic fills stop at 95; Optimistic fills target at 105.
+  REQUIRE(pess_res.fills[1].price == Catch::Approx(95.0).margin(1e-12));
+  REQUIRE(opt_res.fills[1].price == Catch::Approx(105.0).margin(1e-12));
+  REQUIRE(opt_res.metrics.final_equity > pess_res.metrics.final_equity);
 }
